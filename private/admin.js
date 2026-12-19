@@ -222,6 +222,45 @@ const tabs = [
   { id: 'links', title: 'الروابط', render: r => [
     listEditor(data.links, [['label', 'اسم الرابط'], ['url', 'الرابط']], { label: '', url: '' }, 'رابط', r)
   ]},
+  { id: 'logs', title: 'السجل والبيانات', render: () => {
+    const fmt = t => new Date(t).toLocaleString('ar-EG-u-nu-latn', { dateStyle: 'short', timeStyle: 'short' });
+    const usersBox = el('div', { class: 'rows' }, el('p', { class: 'hint', text: 'جاري التحميل...' }));
+    const logsBox = el('div', { class: 'rows' }, el('p', { class: 'hint', text: 'جاري التحميل...' }));
+    const test = async () => {
+      try {
+        await saveData();
+        const r = await fetch('/api/admin/log-test', { method: 'POST' });
+        const j = await r.json();
+        if (!r.ok) throw new Error(j.error || 'فشل الإرسال');
+        toast('انرسلت رسالة التجربة للروم');
+      } catch (e) { toast(e.message, true); }
+    };
+    const load = async () => {
+      try {
+        const [users, logs] = await Promise.all([
+          fetch('/api/admin/users').then(r => r.json()),
+          fetch('/api/admin/logs').then(r => r.json())
+        ]);
+        usersBox.replaceChildren(...(users.length ? users.map(u => el('div', { class: 'row' },
+          u.avatar ? el('img', { src: u.avatar, alt: '' }) : el('span', { class: 'dot' }),
+          el('div', {}, el('b', { text: u.name }), el('small', { text: `${u.id} · آخر دخول ${fmt(u.lastLogin)} · ${u.count} مرة` }))))
+          : [el('p', { class: 'hint', text: 'ما أحد سجّل دخول للحين.' })]));
+        logsBox.replaceChildren(...(logs.length ? logs.map(l => el('div', { class: 'row' },
+          el('div', {}, el('b', { text: ({ login: 'دخول', admin_login: 'دخول أدمن', save: 'تعديل', sync: 'مزامنة' })[l.type] || l.type }),
+            el('small', { text: `${fmt(l.time)} · ${l.userName || ''} ${l.text || ''}` }))))
+          : [el('p', { class: 'hint', text: 'ما فيه أحداث للحين.' })]));
+      } catch { usersBox.textContent = logsBox.textContent = 'تعذر تحميل البيانات'; }
+    };
+    load();
+    return [
+      field(data, 'logChannelId', 'أيدي روم اللوق في الديسكورد'),
+      el('p', { class: 'hint', text: 'فعّل وضع المطور في الديسكورد (الإعدادات > متقدم)، ثم كليك يمين على الروم > نسخ الأيدي. لازم البوت يشوف الروم ويقدر يرسل فيه. اللوق يوصله: تسجيل الدخول، دخول الأدمن، التعديلات في اللوحة، والمزامنة.' }),
+      el('button', { type: 'button', class: 'add', onclick: test, text: 'حفظ وإرسال رسالة تجربة' }),
+      el('h3', { class: 'sec', text: 'من سجّل دخول بالديسكورد' }), usersBox,
+      el('h3', { class: 'sec', text: 'آخر الأحداث' }), logsBox,
+      el('p', { class: 'hint', text: 'كل البيانات (المحتوى، سجل الدخول، الأحداث، ونسخ احتياطية لآخر 30 حفظ) محفوظة في مجلد DATA.' })
+    ];
+  }},
   { id: 'admins', title: 'الصلاحيات', render: () => {
     const ta = el('textarea');
     ta.value = data.admins.join('\n');
