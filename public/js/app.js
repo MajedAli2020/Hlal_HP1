@@ -111,9 +111,9 @@ async function load() {
 
   $('emblemName').textContent = content.site.name;
   $('emblemTag').textContent = content.site.tagline;
-  $('copy').textContent = `© ${new Date().getFullYear()} ${content.site.name} - ${content.site.serverName}`;
+  $('copy').textContent = `© ${new Date().getFullYear()} ${[...new Set([content.site.name, content.site.serverName].filter(Boolean))].join(' - ')}`;
 
-  $('footName').textContent = `${content.site.name} - ${content.site.serverName}`;
+  $('footName').textContent = `${[...new Set([content.site.name, content.site.serverName].filter(Boolean))].join(' - ')}`;
   $('links').replaceChildren(...content.links.map(l =>
     el('a', { class: 'chip', href: safeUrl(l.url), target: '_blank', rel: 'noopener noreferrer', text: l.label })));
 

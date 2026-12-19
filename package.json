@@ -1,7 +1,7 @@
 {
   "name": "red-crescent-site",
   "version": "1.0.0",
-  "description": "موقع الهلال الأحمر - مربوط بالديسكورد مع بوت ولوحة تحكم",
+  "description": "موقع HP1 - مربوط بالديسكورد مع بوت ولوحة تحكم",
   "main": "server.js",
   "scripts": {
     "start": "node server.js"

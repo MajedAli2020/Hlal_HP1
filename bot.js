@@ -1,5 +1,5 @@
 // بوت الديسكورد - يقرأ نفس المحتوى اللي تعدله من لوحة التحكم
-// ويحدّث قائمة المدراء تلقائياً حسب الرولات (رتب الهلال الأحمر)
+// ويحدّث قائمة المدراء تلقائياً حسب الرولات (رتب HP1)
 const {
   Client, GatewayIntentBits, EmbedBuilder, REST, Routes, SlashCommandBuilder
 } = require('discord.js');
@@ -10,10 +10,10 @@ let client = null;
 let timer = null;
 
 const commands = [
-  new SlashCommandBuilder().setName('مهام').setDescription('عرض مهام الهلال الأحمر'),
-  new SlashCommandBuilder().setName('مدراء').setDescription('عرض مدراء وأعضاء الهلال الأحمر حسب الرتب'),
-  new SlashCommandBuilder().setName('مفهوم').setDescription('التعريف بالهلال الأحمر'),
-  new SlashCommandBuilder().setName('الموقع').setDescription('رابط موقع الهلال الأحمر')
+  new SlashCommandBuilder().setName('مهام').setDescription('عرض مهام HP1'),
+  new SlashCommandBuilder().setName('مدراء').setDescription('عرض مدراء وأعضاء HP1 حسب الرتب'),
+  new SlashCommandBuilder().setName('مفهوم').setDescription('التعريف بـ HP1'),
+  new SlashCommandBuilder().setName('الموقع').setDescription('رابط موقع HP1')
 ].map(c => c.toJSON());
 
 // يقرأ أعضاء السيرفر ويحفظ كل عضو تحت أعلى رتبة معه
