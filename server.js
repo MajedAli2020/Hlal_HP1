@@ -133,12 +133,7 @@ app.get('/api/admin/content', requireAdmin, (req, res) => res.json(db.get()));
 
 app.put('/api/admin/content', requireAdmin, (req, res) => {
   const b = req.body;
-  const ok = b && typeof b === 'object'
-    && b.site && b.hero && b.concept
-    && Array.isArray(b.stats) && Array.isArray(b.tasks)
-    && Array.isArray(b.managers) && Array.isArray(b.links)
-    && Array.isArray(b.admins) && Array.isArray(b.ranks);
-  if (!ok) return res.status(400).json({ error: 'بيانات غير مكتملة' });
+  if (!b || typeof b !== 'object' || Array.isArray(b)) return res.status(400).json({ error: 'بيانات غير صالحة' });
   db.set(b);
   res.json({ ok: true });
 });
