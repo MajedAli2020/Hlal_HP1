@@ -13,7 +13,7 @@ function el(tag, props = {}, ...kids) {
 }
 
 // روابط آمنة فقط (http / https / #)
-const safeUrl = u => (/^(https?:\/\/|#|\/)/.test(u || '') ? u : '#');
+const safeUrl = u => (/^(https?:\/\/|#|\/(?!\/))/.test(u || '') ? u : '#');
 
 // ---------- التنقل بين الصفحات ----------
 const PAGES = ['home', 'concept', 'tasks', 'managers'];
@@ -46,25 +46,15 @@ function personCard(name, rank, avatarUrl) {
 }
 
 let activeGroup = 'all';
-const DEFAULT_GROUP = 'الإدارة العليا';
 function drawManagers(content) {
   const groups = [];
-  const getGroup = (name, top) => {
-    let g = groups.find(x => x.name === name);
-    if (!g) groups.push(g = { name, top, cards: [] });
-    return g;
-  };
-  // 1) الخانات العليا بالترتيب المحدد (تظهر حتى لو فاضية)
-  (content.topGroups || []).forEach(n => getGroup(n, true));
-  // 2) أعضاء الإدارة حسب خانتهم
-  (content.managers || []).forEach(m => {
-    getGroup((m.group || '').trim() || DEFAULT_GROUP, true).cards.push(personCard(m.name, m.rank, m.avatar));
-  });
-  // 3) كل الرتب من 1 (الأعلى) إلى الأخيرة، تظهر حتى لو فاضية
+  if (content.managers.length) {
+    groups.push({ name: 'الإدارة العليا', cards: content.managers.map(m => personCard(m.name, m.rank, m.avatar)) });
+  }
   const roster = content.roster || [];
   (content.ranks || []).forEach(rank => {
-    const g = getGroup(rank, false);
-    roster.filter(m => m.rank === rank).forEach(m => g.cards.push(personCard(m.name, rank, m.avatar)));
+    const list = roster.filter(m => m.rank === rank);
+    if (list.length) groups.push({ name: rank, cards: list.map(m => personCard(m.name, rank, m.avatar)) });
   });
   if (!groups.some(g => g.name === activeGroup)) activeGroup = 'all';
 
@@ -77,25 +67,16 @@ function drawManagers(content) {
 
   const shown = activeGroup === 'all' ? groups : groups.filter(g => g.name === activeGroup);
   $('peopleBox').replaceChildren(...(shown.length ? shown.map(g =>
-    el('div', { class: 'group' + (g.top ? ' top' : '') },
+    el('div', { class: 'group' + (g.name === 'الإدارة العليا' ? ' top' : '') },
       el('h3', { class: 'rank' }, document.createTextNode(g.name), el('small', { text: String(g.cards.length) })),
-      g.cards.length ? el('div', { class: 'people' }, ...g.cards) : el('p', { class: 'none', text: 'ما فيه أعضاء في هذه الخانة حالياً.' }))
-  ) : [el('p', { class: 'empty', text: 'ما فيه أعضاء حالياً.' })]));
-}
-
-async function getJson(url) {
-  const r = await fetch(url);
-  const t = await r.text();
-  let j;
-  try { j = JSON.parse(t); } catch { throw new Error(`${url} رجّع رد غير صالح (حالة ${r.status})`); }
-  if (!r.ok) throw new Error(j.error || `${url} فشل (حالة ${r.status})`);
-  return j;
+      el('div', { class: 'people' }, ...g.cards))
+  ) : [el('p', { class: 'empty', text: 'ما فيه مدراء حالياً.' })]));
 }
 
 async function load() {
   const [content, me] = await Promise.all([
-    getJson('/api/content'),
-    getJson('/api/me')
+    fetch('/api/content').then(r => r.json()),
+    fetch('/api/me').then(r => r.json())
   ]);
 
   document.title = content.site.name;
@@ -120,9 +101,6 @@ async function load() {
       el('h3', { text: t.title }),
       el('p', { text: t.desc }))));
 
-  const mt = (content.site.membersTitle || '').trim() || 'أعضاء الهلال';
-  $('navMembers').textContent = mt;
-  $('membersHeading').textContent = mt;
   drawManagers(content);
 
   const cta = content.cta || {};
@@ -137,7 +115,7 @@ async function load() {
 
   $('footName').textContent = `${content.site.name} - ${content.site.serverName}`;
   $('links').replaceChildren(...content.links.map(l =>
-    el('a', { class: 'chip', href: safeUrl(l.url), target: '_blank', rel: 'noopener', text: l.label })));
+    el('a', { class: 'chip', href: safeUrl(l.url), target: '_blank', rel: 'noopener noreferrer', text: l.label })));
 
   // حساب المستخدم
   const acc = $('account');
@@ -147,14 +125,18 @@ async function load() {
     const who = el('span', { class: 'me' });
     if (me.user.avatar) who.append(el('img', { src: me.user.avatar, alt: '' }));
     who.append(el('span', { text: me.user.name }));
-    parts.push(who, el('a', { class: 'chip', href: '/auth/logout', text: 'خروج' }));
+    const out = el('button', { class: 'chip', type: 'button', text: 'خروج' });
+    out.addEventListener('click', async () => {
+      await fetch('/auth/logout', { method: 'POST' }).catch(() => {});
+      location.reload();
+    });
+    parts.push(who, out);
     acc.replaceChildren(...parts);
   } else {
     acc.replaceChildren(el('a', { class: 'chip solid', href: '/auth/login', text: 'تسجيل الدخول بالديسكورد' }));
   }
 }
 
-load().catch(err => {
-  console.error('[load]', err);
-  document.body.prepend(el('p', { class: 'lead', text: 'تعذر تحميل المحتوى. (' + (err && err.message || err) + ')' }));
+load().catch(() => {
+  document.body.prepend(el('p', { class: 'lead', text: 'تعذر تحميل المحتوى.' }));
 });
