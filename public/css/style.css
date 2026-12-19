@@ -193,3 +193,7 @@ h2::after { content: ""; display: block; width: 64px; height: 4px; margin-top: 1
   html { scroll-behavior: auto; }
   * { transition: none !important; animation: none !important; }
 }
+
+/* hide-big-logo */
+.hero-logo, .hero-logo * { display: none !important; }
+.hero { grid-template-columns: 1fr !important; min-height: 0 !important; text-align: center; }
