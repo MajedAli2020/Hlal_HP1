@@ -192,3 +192,32 @@ app.use(express.static(path.join(__dirname, 'public')));
 
 app.listen(PORT, () => console.log(`[site] http://localhost:${PORT}`));
 startBot();
+
+// ===== LOGO-PATCH =====
+// رفع شعار جديد من لوحة التحكم (يستبدل public/assets/logo.png ويحفظ نسخة من القديم)
+app.post('/api/admin/logo', requireAdmin, express.raw({ type: '*/*', limit: '5mb' }), (req, res) => {
+  const fs = require('fs'), path = require('path');
+  const b = req.body;
+  if (!Buffer.isBuffer(b) || b.length < 12) return res.status(400).json({ error: 'ما وصلت صورة' });
+  const png = b.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]));
+  const jpg = b[0] === 0xff && b[1] === 0xd8;
+  const webp = b.subarray(0, 4).toString() === 'RIFF' && b.subarray(8, 12).toString() === 'WEBP';
+  if (!(png || jpg || webp)) return res.status(400).json({ error: 'الصيغة لازم تكون PNG أو JPG أو WEBP' });
+  const file = path.join(__dirname, 'public', 'assets', 'logo.png');
+  const old = path.join(__dirname, 'public', 'assets', 'logo-backup.png');
+  try {
+    if (fs.existsSync(file)) fs.copyFileSync(file, old);
+    fs.writeFileSync(file, b);
+    res.json({ ok: true });
+  } catch (e) { res.status(500).json({ error: e.message }); }
+});
+
+// الرجوع للشعار السابق
+app.post('/api/admin/logo/restore', requireAdmin, (req, res) => {
+  const fs = require('fs'), path = require('path');
+  const file = path.join(__dirname, 'public', 'assets', 'logo.png');
+  const old = path.join(__dirname, 'public', 'assets', 'logo-backup.png');
+  if (!fs.existsSync(old)) return res.status(404).json({ error: 'ما فيه شعار سابق محفوظ' });
+  fs.copyFileSync(old, file);
+  res.json({ ok: true });
+});

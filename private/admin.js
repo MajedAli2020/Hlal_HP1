@@ -345,3 +345,32 @@ fetch('/api/admin/content')
   .then(r => r.json())
   .then(d => { data = d; show(); })
   .catch(() => toast('تعذر تحميل البيانات', true));
+
+// ===== LOGO-PATCH =====
+// تبويب الشعار في لوحة التحكم
+tabs.splice(Math.max(tabs.length - 1, 0), 0, { id: 'logo', title: 'الشعار', render: () => {
+  const img = el('img', { src: '/assets/logo.png?' + Date.now(), alt: '', style: 'width:200px;height:200px;object-fit:contain;border-radius:50%;border:2px solid var(--gold);background:#0f0b07;align-self:center' });
+  const input = el('input', { type: 'file', accept: 'image/png,image/jpeg,image/webp', style: 'color:var(--muted)' });
+  const refresh = () => { img.src = '/assets/logo.png?' + Date.now(); };
+  const send = async (url, body, type) => {
+    const r = await fetch(url, { method: 'POST', headers: type ? { 'Content-Type': type } : {}, body });
+    const j = await r.json();
+    if (!r.ok) throw new Error(j.error || 'فشلت العملية');
+  };
+  const upload = el('button', { type: 'button', class: 'add', text: 'رفع الشعار الجديد', onclick: async () => {
+    const f = input.files[0];
+    if (!f) return toast('اختر صورة أول', true);
+    if (f.size > 5 * 1024 * 1024) return toast('الصورة أكبر من 5MB', true);
+    try { await send('/api/admin/logo', f, f.type || 'application/octet-stream'); refresh(); toast('تم تغيير الشعار (اضغط Ctrl+F5 في الموقع لو ما تغيّر)'); }
+    catch (e) { toast(e.message, true); }
+  } });
+  const restore = el('button', { type: 'button', class: 'add', text: 'الرجوع للشعار السابق', onclick: async () => {
+    if (!confirm('الرجوع للشعار السابق؟')) return;
+    try { await send('/api/admin/logo/restore'); refresh(); toast('تم الرجوع للشعار السابق'); }
+    catch (e) { toast(e.message, true); }
+  } });
+  return [
+    el('p', { class: 'hint', text: 'الشعار يظهر في الشريط العلوي والصفحة الرئيسية والفوتر. الأفضل صورة مربعة PNG شفافة (حد أقصى 5MB). يتحفظ الشعار السابق تلقائياً.' }),
+    img, input, el('div', { style: 'display:flex;gap:10px;flex-wrap:wrap' }, upload, restore)
+  ];
+} });
