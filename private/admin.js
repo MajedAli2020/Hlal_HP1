@@ -71,7 +71,17 @@ function managerEditor(rerender) {
   // تسمية الخانات: تغيير الاسم ينطبق على كل أعضاء الخانة
   const groups = [...new Set(arr.map(m => (m.group || '').trim() || DEFAULT_GROUP))];
   const dl = el('datalist', { id: 'grpList' }, ...groups.map(g => el('option', { value: g })));
-  if (groups.length) {
+  const addGroup = el('button', {
+    type: 'button', class: 'add', text: '+ إضافة خانة جديدة',
+    onclick: () => {
+      const name = (prompt('اسم الخانة الجديدة (مثال: المشرفين):') || '').trim();
+      if (!name) return;
+      arr.push({ name: '', rank: '', group: name, discordId: '', avatar: '' });
+      rerender();
+      window.scrollTo(0, document.body.scrollHeight);
+    }
+  });
+  {
     wrap.append(dl, el('div', { class: 'item' },
       el('b', { text: 'أسماء الخانات', style: 'color:var(--gold-hi)' }),
       el('p', { class: 'hint', text: 'غيّر اسم الخانة هنا وينطبق على كل أعضائها (اضغط Enter أو اطلع من الخانة).' }),
@@ -84,7 +94,9 @@ function managerEditor(rerender) {
           rerender();
         });
         return el('label', { class: 'f' }, el('span', { text: 'خانة' }), inp);
-      })));
+      }),
+      el('p', { class: 'hint', text: 'الخانة الجديدة تنضاف مع عضو فاضي تعبّيه بالأيدي. الخانة تختفي لو حذفت كل أعضائها.' }),
+      addGroup));
   }
   const moveTo = (from, to) => {
     to = Math.max(0, Math.min(arr.length - 1, to));
