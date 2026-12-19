@@ -73,10 +73,19 @@ function drawManagers(content) {
   ) : [el('p', { class: 'empty', text: 'ما فيه مدراء حالياً.' })]));
 }
 
+async function getJson(url) {
+  const r = await fetch(url);
+  const t = await r.text();
+  let j;
+  try { j = JSON.parse(t); } catch { throw new Error(`${url} رجّع رد غير صالح (حالة ${r.status})`); }
+  if (!r.ok) throw new Error(j.error || `${url} فشل (حالة ${r.status})`);
+  return j;
+}
+
 async function load() {
   const [content, me] = await Promise.all([
-    fetch('/api/content').then(r => r.json()),
-    fetch('/api/me').then(r => r.json())
+    getJson('/api/content'),
+    getJson('/api/me')
   ]);
 
   document.title = content.site.name;

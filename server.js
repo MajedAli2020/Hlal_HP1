@@ -18,6 +18,7 @@ const {
 const owners = OWNER_IDS.split(',').map(s => s.trim()).filter(Boolean);
 const isAdmin = id => owners.includes(id) || (db.get().admins || []).includes(id);
 
+process.on('unhandledRejection', e => console.error('[unhandled]', e));
 const app = express();
 app.use(express.json({ limit: '1mb' }));
 app.use(session({
@@ -104,16 +105,22 @@ app.get('/api/me', (req, res) => {
 
 // المحتوى العام (بدون قائمة الأدمنز)
 app.get('/api/content', async (req, res) => {
-  const { admins, ranks = [], ...publicContent } = db.get();
-  // المدير اللي له أيدي: أي حقل (اسم/صورة) فاضي يتعبّى تلقائياً من الديسكورد
-  const managers = await Promise.all((publicContent.managers || []).map(async m => {
-    if (!m.discordId || (m.name && m.avatar)) return m;
-    try {
-      const u = await resolveUser(m.discordId);
-      return { ...m, name: m.name || u.name, avatar: m.avatar || u.avatar };
-    } catch { return m; }
-  }));
-  res.json({ ...publicContent, managers, ranks: ranks.map(r => r.name), roster: db.getRoster() });
+  try {
+    const { admins, ranks = [], ...publicContent } = db.get();
+    // المدير اللي له أيدي: أي حقل (اسم/صورة) فاضي يتعبّى تلقائياً من الديسكورد
+    const withTimeout = (p, ms) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), ms))]);
+    const managers = await Promise.all((publicContent.managers || []).map(async m => {
+      if (!m.discordId || (m.name && m.avatar)) return m;
+      try {
+        const u = await withTimeout(resolveUser(m.discordId), 4000);
+        return { ...m, name: m.name || u.name, avatar: m.avatar || u.avatar };
+      } catch { return m; }
+    }));
+    res.json({ ...publicContent, managers, ranks: ranks.map(r => r.name), roster: db.getRoster() });
+  } catch (e) {
+    console.error('[content]', e);
+    res.status(500).json({ error: e.message });
+  }
 });
 
 // جلب اسم وصورة عضو من الديسكورد بالأيدي (للوحة التحكم)
