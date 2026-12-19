@@ -1,0 +1,168 @@
+// لوحة التحكم: تعدّل data/content.json عبر الـ API
+let data;
+const $ = id => document.getElementById(id);
+
+function el(tag, props = {}, ...kids) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(props)) {
+    if (k === 'class') e.className = v;
+    else if (k === 'text') e.textContent = v;
+    else if (k.startsWith('on')) e.addEventListener(k.slice(2), v);
+    else e.setAttribute(k, v);
+  }
+  kids.forEach(k => e.append(k));
+  return e;
+}
+
+// حقل نصي مربوط بالكائن مباشرة
+function field(obj, key, label, area = false) {
+  const input = el(area ? 'textarea' : 'input', area ? {} : { type: 'text' });
+  input.value = obj[key] ?? '';
+  input.addEventListener('input', () => { obj[key] = input.value; });
+  return el('label', { class: 'f' }, el('span', { text: label }), input);
+}
+
+// محرر قوائم (مهام / مدراء / إحصائيات / روابط)
+function listEditor(arr, fields, blank, itemLabel, rerender) {
+  const wrap = el('div', { style: 'display:flex;flex-direction:column;gap:16px' });
+  arr.forEach((item, i) => {
+    const move = d => () => {
+      const j = i + d;
+      if (j < 0 || j >= arr.length) return;
+      [arr[i], arr[j]] = [arr[j], arr[i]];
+      rerender();
+    };
+    const del = () => {
+      if (confirm('حذف هذا العنصر؟')) { arr.splice(i, 1); rerender(); }
+    };
+    wrap.append(el('div', { class: 'item' },
+      el('div', { class: 'item-head' },
+        el('b', { text: `${itemLabel} ${i + 1}` }),
+        el('div', { class: 'tools' },
+          el('button', { type: 'button', onclick: move(-1), 'aria-label': 'للأعلى', text: '↑' }),
+          el('button', { type: 'button', onclick: move(1), 'aria-label': 'للأسفل', text: '↓' }),
+          el('button', { type: 'button', class: 'del', onclick: del, text: 'حذف' }))),
+      ...fields.map(([k, l, area]) => field(item, k, l, area))));
+  });
+  wrap.append(el('button', {
+    type: 'button', class: 'add',
+    onclick: () => { arr.push({ ...blank }); rerender(); },
+    text: `إضافة ${itemLabel}`
+  }));
+  return wrap;
+}
+
+const tabs = [
+  { id: 'site', title: 'معلومات عامة', render: () => [
+    field(data.site, 'name', 'اسم الموقع'),
+    field(data.site, 'tagline', 'الشعار النصي'),
+    field(data.site, 'serverName', 'اسم السيرفر'),
+    field(data.site, 'discordInvite', 'رابط دعوة الديسكورد')
+  ]},
+  { id: 'hero', title: 'الصفحة الرئيسية', render: () => [
+    field(data.hero, 'title', 'العنوان الرئيسي'),
+    field(data.hero, 'subtitle', 'النص التعريفي', true),
+    field(data.hero, 'btnText', 'نص الزر'),
+    field(data.hero, 'btnLink', 'رابط الزر'),
+    field(data.cta ??= { title: '', text: '', btnText: '', btnLink: '' }, 'title', 'عنوان بطاقة الانضمام'),
+    field(data.cta, 'text', 'نص بطاقة الانضمام'),
+    field(data.cta, 'btnText', 'نص زر الانضمام'),
+    field(data.cta, 'btnLink', 'رابط زر الانضمام')
+  ]},
+  { id: 'stats', title: 'الإحصائيات', render: r => [
+    listEditor(data.stats, [['value', 'الرقم'], ['label', 'الوصف']], { value: '', label: '' }, 'إحصائية', r)
+  ]},
+  { id: 'concept', title: 'المفهوم', render: () => [
+    field(data.concept, 'title', 'عنوان القسم'),
+    field(data.concept, 'text', 'النص', true),
+    el('p', { class: 'hint', text: 'كل سطر جديد يظهر كفقرة مستقلة في الموقع.' })
+  ]},
+  { id: 'tasks', title: 'المهام', render: r => [
+    listEditor(data.tasks, [['icon', 'الأيقونة (إيموجي)'], ['title', 'عنوان المهمة'], ['desc', 'الوصف', true]],
+      { icon: '⭐', title: '', desc: '' }, 'مهمة', r)
+  ]},
+  { id: 'managers', title: 'المدراء', render: r => [
+    listEditor(data.managers, [['name', 'الاسم'], ['rank', 'المنصب'], ['discordId', 'أيدي الديسكورد (للبوت)'], ['avatar', 'رابط الصورة (اختياري)']],
+      { name: '', rank: '', discordId: '', avatar: '' }, 'مدير', r)
+  ]},
+  { id: 'ranks', title: 'رتب الديسكورد', render: r => [
+    el('p', { class: 'hint', text: 'كل رتبة مربوطة برول في الديسكورد: أي عضو ينعطى الرول يظهر تلقائياً في قسم المدراء. الترتيب من الأعلى للأدنى، ولو العضو معه أكثر من رتبة تظهر الأعلى فقط.' }),
+    listEditor(data.ranks, [['name', 'اسم الرتبة'], ['roleId', 'أيدي الرول في الديسكورد']], { name: '', roleId: '' }, 'رتبة', r),
+    el('button', { type: 'button', class: 'add', onclick: syncNow, text: 'حفظ ومزامنة الآن' }),
+    el('p', { class: 'hint', text: 'المزامنة تتم تلقائياً كل ما تغيّرت رولات الأعضاء، والزر للتحديث الفوري.' })
+  ]},
+  { id: 'links', title: 'الروابط', render: r => [
+    listEditor(data.links, [['label', 'اسم الرابط'], ['url', 'الرابط']], { label: '', url: '' }, 'رابط', r)
+  ]},
+  { id: 'admins', title: 'الصلاحيات', render: () => {
+    const ta = el('textarea');
+    ta.value = data.admins.join('\n');
+    ta.addEventListener('input', () => {
+      data.admins = ta.value.split('\n').map(s => s.trim()).filter(Boolean);
+    });
+    return [
+      el('label', { class: 'f' }, el('span', { text: 'أيدي الديسكورد للأدمنز (كل أيدي في سطر)' }), ta),
+      el('p', { class: 'hint', text: 'المالكين المضافين في ملف .env يدخلون دائماً حتى لو ما كانوا هنا.' })
+    ];
+  }}
+];
+
+let current = tabs[0].id;
+
+function show() {
+  const tab = tabs.find(t => t.id === current);
+  $('title').textContent = tab.title;
+  $('view').replaceChildren(...tab.render(show));
+  $('tabs').replaceChildren(...tabs.map(t => el('button', {
+    type: 'button', class: t.id === current ? 'on' : '',
+    onclick: () => { current = t.id; show(); }, text: t.title
+  })));
+}
+
+let toastTimer;
+function toast(msg, err) {
+  const t = $('toast');
+  t.textContent = msg;
+  t.className = 'toast show' + (err ? ' err' : '');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { t.className = 'toast'; }, 2600);
+}
+
+async function saveData() {
+  const r = await fetch('/api/admin/content', {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(data)
+  });
+  if (!r.ok) throw new Error((await r.json()).error || 'فشل الحفظ');
+}
+
+async function syncNow() {
+  try {
+    await saveData();
+    const r = await fetch('/api/admin/sync', { method: 'POST' });
+    const j = await r.json();
+    if (!r.ok) throw new Error(j.error || 'فشلت المزامنة');
+    toast(`تمت المزامنة: ${j.count} عضو`);
+  } catch (e) {
+    toast(e.message, true);
+  }
+}
+
+$('save').addEventListener('click', async () => {
+  const btn = $('save');
+  btn.disabled = true;
+  try {
+    await saveData();
+    toast('تم حفظ التغييرات');
+  } catch (e) {
+    toast(e.message, true);
+  } finally {
+    btn.disabled = false;
+  }
+});
+
+fetch('/api/admin/content')
+  .then(r => r.json())
+  .then(d => { data = d; show(); })
+  .catch(() => toast('تعذر تحميل البيانات', true));
