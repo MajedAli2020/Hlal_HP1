@@ -192,3 +192,54 @@ h2::after { content: ""; display: block; width: 64px; height: 4px; margin-top: 1
   html { scroll-behavior: auto; }
   * { transition: none !important; animation: none !important; }
 }
+
+/* =====================================================
+   تحسينات الخلفية والتصميم العام
+   ===================================================== */
+body { background: #080605; }
+/* خلفية ثابتة: توهج ذهبي + لمسة حمراء */
+body::before {
+  content: ""; position: fixed; inset: 0; z-index: -2; pointer-events: none;
+  background:
+    radial-gradient(900px 620px at 88% -8%, rgba(230, 180, 90, .17), transparent 65%),
+    radial-gradient(760px 560px at 2% 42%, rgba(200, 16, 46, .11), transparent 65%),
+    radial-gradient(900px 700px at 62% 112%, rgba(230, 180, 90, .11), transparent 65%),
+    linear-gradient(180deg, #0e0a07, #070504);
+}
+/* نقش هندسي إسلامي خفيف يتلاشى عند الأطراف */
+body::after {
+  content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='90' height='90' viewBox='0 0 80 80'%3E%3Cg fill='none' stroke='%23e6b45a' stroke-opacity='.09' stroke-width='1'%3E%3Cpath d='M40 0L52 28 80 40 52 52 40 80 28 52 0 40 28 28z'/%3E%3Ccircle cx='40' cy='40' r='14'/%3E%3C/g%3E%3C/svg%3E") 0 0 / 90px 90px;
+  -webkit-mask: radial-gradient(ellipse at 50% 30%, #000 0, transparent 85%);
+          mask: radial-gradient(ellipse at 50% 30%, #000 0, transparent 85%);
+}
+
+.nav { background: rgba(10, 8, 6, .72); box-shadow: 0 10px 40px rgba(0, 0, 0, .35); }
+.nav::after { content: ""; position: absolute; inset: auto 0 -1px 0; height: 1px; background: linear-gradient(90deg, transparent, var(--gold), transparent); opacity: .55; }
+.brand img { box-shadow: 0 0 0 2px var(--gold), 0 0 18px rgba(230, 180, 90, .35); }
+
+.hero { background: radial-gradient(700px 460px at 78% 45%, rgba(230, 180, 90, .16), transparent 70%); }
+.hero-logo { animation: float 6s ease-in-out infinite; }
+@keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-12px); } }
+.hero h1 { filter: drop-shadow(0 6px 30px rgba(230, 180, 90, .25)); }
+
+.stats, .cta, .card, .person, .emblem {
+  background-color: rgba(23, 18, 11, .72); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+}
+.card, .person { transition: transform .25s, border-color .25s, box-shadow .25s; }
+.card:hover, .person:hover { transform: translateY(-4px); box-shadow: 0 16px 40px rgba(0, 0, 0, .45), 0 0 0 1px rgba(230, 180, 90, .25); }
+.person .avatar { box-shadow: 0 0 0 3px rgba(230, 180, 90, .15); }
+.group.top .person { background: linear-gradient(120deg, rgba(230, 180, 90, .12), transparent 70%), rgba(23, 18, 11, .72); }
+
+/* ظهور تدريجي للعناصر */
+.page.on .stat, .page.on .card, .page.on .person, .page.on .group > h3 { animation: rise .55s both cubic-bezier(.2, .7, .2, 1); }
+.page.on .card:nth-child(2), .page.on .person:nth-child(2), .page.on .stat:nth-child(2) { animation-delay: .06s; }
+.page.on .card:nth-child(3), .page.on .person:nth-child(3), .page.on .stat:nth-child(3) { animation-delay: .12s; }
+.page.on .card:nth-child(4), .page.on .person:nth-child(4), .page.on .stat:nth-child(4) { animation-delay: .18s; }
+.page.on .card:nth-child(n+5), .page.on .person:nth-child(n+5) { animation-delay: .24s; }
+@keyframes rise { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
+
+.merlons { background: rgba(18, 14, 8, .9); }
+.footer { background: linear-gradient(180deg, rgba(18, 14, 8, .9), #070504); }
+::selection { background: var(--gold); color: #1a1206; }
+html { scrollbar-color: var(--gold-lo) #0a0806; }

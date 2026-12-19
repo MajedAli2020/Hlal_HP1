@@ -4,7 +4,7 @@ const path = require('path');
 const express = require('express');
 const session = require('express-session');
 const db = require('./db');
-const { startBot } = require('./bot');
+const { startBot, syncRoster, resolveUser } = require('./bot');
 
 const {
   PORT = 3000,
@@ -103,9 +103,23 @@ app.get('/api/me', (req, res) => {
 });
 
 // المحتوى العام (بدون قائمة الأدمنز)
-app.get('/api/content', (req, res) => {
-  const { admins, ...publicContent } = db.get();
-  res.json(publicContent);
+app.get('/api/content', async (req, res) => {
+  const { admins, ranks = [], ...publicContent } = db.get();
+  // المدير اللي له أيدي: أي حقل (اسم/صورة) فاضي يتعبّى تلقائياً من الديسكورد
+  const managers = await Promise.all((publicContent.managers || []).map(async m => {
+    if (!m.discordId || (m.name && m.avatar)) return m;
+    try {
+      const u = await resolveUser(m.discordId);
+      return { ...m, name: m.name || u.name, avatar: m.avatar || u.avatar };
+    } catch { return m; }
+  }));
+  res.json({ ...publicContent, managers, ranks: ranks.map(r => r.name), roster: db.getRoster() });
+});
+
+// جلب اسم وصورة عضو من الديسكورد بالأيدي (للوحة التحكم)
+app.get('/api/admin/discord/:id', requireAdmin, async (req, res) => {
+  try { res.json(await resolveUser(req.params.id)); }
+  catch (e) { res.status(400).json({ error: e.message }); }
 });
 
 app.get('/api/admin/content', requireAdmin, (req, res) => res.json(db.get()));
@@ -116,10 +130,16 @@ app.put('/api/admin/content', requireAdmin, (req, res) => {
     && b.site && b.hero && b.concept
     && Array.isArray(b.stats) && Array.isArray(b.tasks)
     && Array.isArray(b.managers) && Array.isArray(b.links)
-    && Array.isArray(b.admins);
+    && Array.isArray(b.admins) && Array.isArray(b.ranks);
   if (!ok) return res.status(400).json({ error: 'بيانات غير مكتملة' });
   db.set(b);
   res.json({ ok: true });
+});
+
+// مزامنة أعضاء الرتب من الديسكورد الآن
+app.post('/api/admin/sync', requireAdmin, async (req, res) => {
+  try { res.json({ count: await syncRoster() }); }
+  catch (e) { res.status(500).json({ error: e.message }); }
 });
 
 // ---------- الملفات ----------

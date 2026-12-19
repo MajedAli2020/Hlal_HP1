@@ -52,6 +52,94 @@ function listEditor(arr, fields, blank, itemLabel, rerender) {
   return wrap;
 }
 
+const ID_RE = /^\d{17,20}$/;
+
+async function lookupDiscord(id) {
+  const r = await fetch('/api/admin/discord/' + id);
+  const j = await r.json();
+  if (!r.ok) throw new Error(j.error || 'تعذر جلب البيانات');
+  return j;
+}
+
+// محرر المدراء: إضافة، حذف، ترتيب (سحب / أسهم / رقم)، وجلب الاسم والصورة بالأيدي
+function managerEditor(rerender) {
+  const arr = data.managers;
+  const wrap = el('div', { class: 'mgr-list' });
+  let dragFrom = null;
+  const moveTo = (from, to) => {
+    to = Math.max(0, Math.min(arr.length - 1, to));
+    if (from === to) return;
+    const [x] = arr.splice(from, 1);
+    arr.splice(to, 0, x);
+    rerender();
+  };
+
+  arr.forEach((m, i) => {
+    const pv = el('div', { class: 'pv' });
+    pv.append(m.avatar ? el('img', { src: m.avatar, alt: '' }) : el('span', { text: (m.name || '?').trim().charAt(0) }));
+
+    const status = el('small', { class: 'st' });
+    const idInput = el('input', { type: 'text', inputmode: 'numeric', placeholder: 'مثال: 123456789012345678' });
+    idInput.value = m.discordId || '';
+    const fetchNow = async () => {
+      const id = idInput.value.trim();
+      m.discordId = id;
+      if (!ID_RE.test(id)) { status.textContent = 'الأيدي لازم يكون أرقام فقط (17 إلى 20 رقم)'; return; }
+      status.textContent = 'جاري جلب البيانات...';
+      try {
+        const u = await lookupDiscord(id);
+        m.name = u.name; m.avatar = u.avatar;
+        toast('تم جلب: ' + u.name);
+        rerender();
+      } catch (e) { status.textContent = e.message; }
+    };
+    let t;
+    idInput.addEventListener('input', () => {
+      m.discordId = idInput.value.trim();
+      clearTimeout(t);
+      if (ID_RE.test(m.discordId)) t = setTimeout(fetchNow, 500);
+    });
+
+    const posInput = el('input', { type: 'number', min: '1', max: String(arr.length) });
+    posInput.value = i + 1;
+    posInput.addEventListener('change', () => moveTo(i, (parseInt(posInput.value, 10) || i + 1) - 1));
+
+    const handle = el('span', { class: 'handle', title: 'اسحب لتغيير الترتيب', text: '⠿' });
+    const card = el('div', { class: 'item mgr' },
+      el('div', { class: 'item-head' },
+        el('div', { class: 'ttl' }, handle, el('b', { text: `مدير ${i + 1}` })),
+        el('div', { class: 'tools' },
+          el('button', { type: 'button', 'aria-label': 'للأعلى', text: '↑', onclick: () => moveTo(i, i - 1) }),
+          el('button', { type: 'button', 'aria-label': 'للأسفل', text: '↓', onclick: () => moveTo(i, i + 1) }),
+          el('button', { type: 'button', class: 'del', text: 'حذف', onclick: () => {
+            if (confirm('حذف هذا المدير؟')) { arr.splice(i, 1); rerender(); }
+          } }))),
+      el('div', { class: 'mgr-body' },
+        pv,
+        el('div', { class: 'mgr-fields' },
+          el('label', { class: 'f id' }, el('span', { text: 'أيدي الديسكورد (يجيب الاسم والصورة تلقائياً)' }), idInput, status),
+          field(m, 'name', 'الاسم'),
+          field(m, 'rank', 'المنصب / الرتبة'),
+          field(m, 'avatar', 'رابط الصورة'),
+          el('label', { class: 'f pos' }, el('span', { text: 'الترتيب' }), posInput))));
+
+    handle.addEventListener('mousedown', () => { card.draggable = true; });
+    card.addEventListener('dragstart', e => { dragFrom = i; card.classList.add('drag'); e.dataTransfer.effectAllowed = 'move'; });
+    card.addEventListener('dragend', () => { card.draggable = false; card.classList.remove('drag'); });
+    card.addEventListener('dragover', e => { e.preventDefault(); card.classList.add('over'); });
+    card.addEventListener('dragleave', () => card.classList.remove('over'));
+    card.addEventListener('drop', e => { e.preventDefault(); if (dragFrom !== null) moveTo(dragFrom, i); dragFrom = null; });
+    wrap.append(card);
+  });
+
+  wrap.append(el('button', {
+    type: 'button', class: 'add',
+    onclick: () => { arr.push({ name: '', rank: '', discordId: '', avatar: '' }); rerender(); window.scrollTo(0, document.body.scrollHeight); },
+    text: '+ إضافة مدير جديد'
+  }));
+  return wrap;
+}
+
 const tabs = [
   { id: 'site', title: 'معلومات عامة', render: () => [
     field(data.site, 'name', 'اسم الموقع'),
@@ -82,9 +170,14 @@ const tabs = [
       { icon: '⭐', title: '', desc: '' }, 'مهمة', r)
   ]},
   { id: 'managers', title: 'المدراء', render: r => [
-    el('p', { class: 'hint', text: 'أضف المدير بالاسم والمنصب والصورة. اللي لهم نفس المنصب يتجمعون تحت عنوان واحد في الموقع. الصورة رابط مباشر (مثل رابط صورة من الديسكورد أو imgur)، وإذا تركتها فاضية تظهر أيقونة.' }),
-    listEditor(data.managers, [['name', 'الاسم'], ['rank', 'المنصب / الرتبة'], ['avatar', 'رابط الصورة']],
-      { name: '', rank: '', avatar: '' }, 'مدير', r)
+    el('p', { class: 'hint', text: 'ضع أيدي الديسكورد وبيجيب الاسم والصورة تلقائياً (تقدر تعدلهم يدوياً بعد). غيّر الترتيب بالسحب من المقبض ⠿ أو بالأسهم أو برقم الترتيب. لا تنسى تضغط حفظ التغييرات.' }),
+    managerEditor(r)
+  ]},
+  { id: 'ranks', title: 'رتب الديسكورد', render: r => [
+    el('p', { class: 'hint', text: 'كل رتبة مربوطة برول في الديسكورد: أي عضو ينعطى الرول يظهر تلقائياً في قسم المدراء. الترتيب من الأعلى للأدنى، ولو العضو معه أكثر من رتبة تظهر الأعلى فقط.' }),
+    listEditor(data.ranks, [['name', 'اسم الرتبة'], ['roleId', 'أيدي الرول في الديسكورد']], { name: '', roleId: '' }, 'رتبة', r),
+    el('button', { type: 'button', class: 'add', onclick: syncNow, text: 'حفظ ومزامنة الآن' }),
+    el('p', { class: 'hint', text: 'المزامنة تتم تلقائياً كل ما تغيّرت رولات الأعضاء، والزر للتحديث الفوري.' })
   ]},
   { id: 'links', title: 'الروابط', render: r => [
     listEditor(data.links, [['label', 'اسم الرابط'], ['url', 'الرابط']], { label: '', url: '' }, 'رابط', r)
@@ -130,6 +223,18 @@ async function saveData() {
     body: JSON.stringify(data)
   });
   if (!r.ok) throw new Error((await r.json()).error || 'فشل الحفظ');
+}
+
+async function syncNow() {
+  try {
+    await saveData();
+    const r = await fetch('/api/admin/sync', { method: 'POST' });
+    const j = await r.json();
+    if (!r.ok) throw new Error(j.error || 'فشلت المزامنة');
+    toast(`تمت المزامنة: ${j.count} عضو`);
+  } catch (e) {
+    toast(e.message, true);
+  }
 }
 
 $('save').addEventListener('click', async () => {
