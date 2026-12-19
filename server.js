@@ -4,7 +4,7 @@ const path = require('path');
 const express = require('express');
 const session = require('express-session');
 const db = require('./db');
-const { startBot, syncRoster } = require('./bot');
+const { startBot } = require('./bot');
 
 const {
   PORT = 3000,
@@ -104,8 +104,8 @@ app.get('/api/me', (req, res) => {
 
 // المحتوى العام (بدون قائمة الأدمنز)
 app.get('/api/content', (req, res) => {
-  const { admins, ranks = [], ...publicContent } = db.get();
-  res.json({ ...publicContent, ranks: ranks.map(r => r.name), roster: db.getRoster() });
+  const { admins, ...publicContent } = db.get();
+  res.json(publicContent);
 });
 
 app.get('/api/admin/content', requireAdmin, (req, res) => res.json(db.get()));
@@ -116,16 +116,10 @@ app.put('/api/admin/content', requireAdmin, (req, res) => {
     && b.site && b.hero && b.concept
     && Array.isArray(b.stats) && Array.isArray(b.tasks)
     && Array.isArray(b.managers) && Array.isArray(b.links)
-    && Array.isArray(b.admins) && Array.isArray(b.ranks);
+    && Array.isArray(b.admins);
   if (!ok) return res.status(400).json({ error: 'بيانات غير مكتملة' });
   db.set(b);
   res.json({ ok: true });
-});
-
-// مزامنة أعضاء الرتب من الديسكورد الآن
-app.post('/api/admin/sync', requireAdmin, async (req, res) => {
-  try { res.json({ count: await syncRoster() }); }
-  catch (e) { res.status(500).json({ error: e.message }); }
 });
 
 // ---------- الملفات ----------

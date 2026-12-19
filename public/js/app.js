@@ -47,14 +47,13 @@ function personCard(name, rank, avatarUrl) {
 
 let activeGroup = 'all';
 function drawManagers(content) {
+  // نجمع المدراء حسب المنصب بنفس ترتيبهم في لوحة التحكم
   const groups = [];
-  if (content.managers.length) {
-    groups.push({ name: 'الإدارة العليا', cards: content.managers.map(m => personCard(m.name, m.rank, m.avatar)) });
-  }
-  const roster = content.roster || [];
-  (content.ranks || []).forEach(rank => {
-    const list = roster.filter(m => m.rank === rank);
-    if (list.length) groups.push({ name: rank, cards: list.map(m => personCard(m.name, rank, m.avatar)) });
+  content.managers.forEach(m => {
+    const key = (m.rank || '').trim() || 'بدون رتبة';
+    let g = groups.find(x => x.name === key);
+    if (!g) groups.push(g = { name: key, cards: [] });
+    g.cards.push(personCard(m.name, key, m.avatar));
   });
   if (!groups.some(g => g.name === activeGroup)) activeGroup = 'all';
 
@@ -63,11 +62,12 @@ function drawManagers(content) {
     b.addEventListener('click', () => { activeGroup = key; drawManagers(content); });
     return b;
   };
-  $('rankChips').replaceChildren(chip('all', 'الكل'), ...groups.map(g => chip(g.name, g.name)));
+  $('rankChips').replaceChildren(...(groups.length > 1
+    ? [chip('all', 'الكل'), ...groups.map(g => chip(g.name, g.name))] : []));
 
   const shown = activeGroup === 'all' ? groups : groups.filter(g => g.name === activeGroup);
   $('peopleBox').replaceChildren(...(shown.length ? shown.map(g =>
-    el('div', { class: 'group' + (g.name === 'الإدارة العليا' ? ' top' : '') },
+    el('div', { class: 'group' },
       el('h3', { class: 'rank' }, document.createTextNode(g.name), el('small', { text: String(g.cards.length) })),
       el('div', { class: 'people' }, ...g.cards))
   ) : [el('p', { class: 'empty', text: 'ما فيه مدراء حالياً.' })]));

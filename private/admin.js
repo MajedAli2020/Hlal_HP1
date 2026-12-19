@@ -82,14 +82,9 @@ const tabs = [
       { icon: '⭐', title: '', desc: '' }, 'مهمة', r)
   ]},
   { id: 'managers', title: 'المدراء', render: r => [
-    listEditor(data.managers, [['name', 'الاسم'], ['rank', 'المنصب'], ['discordId', 'أيدي الديسكورد (للبوت)'], ['avatar', 'رابط الصورة (اختياري)']],
-      { name: '', rank: '', discordId: '', avatar: '' }, 'مدير', r)
-  ]},
-  { id: 'ranks', title: 'رتب الديسكورد', render: r => [
-    el('p', { class: 'hint', text: 'كل رتبة مربوطة برول في الديسكورد: أي عضو ينعطى الرول يظهر تلقائياً في قسم المدراء. الترتيب من الأعلى للأدنى، ولو العضو معه أكثر من رتبة تظهر الأعلى فقط.' }),
-    listEditor(data.ranks, [['name', 'اسم الرتبة'], ['roleId', 'أيدي الرول في الديسكورد']], { name: '', roleId: '' }, 'رتبة', r),
-    el('button', { type: 'button', class: 'add', onclick: syncNow, text: 'حفظ ومزامنة الآن' }),
-    el('p', { class: 'hint', text: 'المزامنة تتم تلقائياً كل ما تغيّرت رولات الأعضاء، والزر للتحديث الفوري.' })
+    el('p', { class: 'hint', text: 'أضف المدير بالاسم والمنصب والصورة. اللي لهم نفس المنصب يتجمعون تحت عنوان واحد في الموقع. الصورة رابط مباشر (مثل رابط صورة من الديسكورد أو imgur)، وإذا تركتها فاضية تظهر أيقونة.' }),
+    listEditor(data.managers, [['name', 'الاسم'], ['rank', 'المنصب / الرتبة'], ['avatar', 'رابط الصورة']],
+      { name: '', rank: '', avatar: '' }, 'مدير', r)
   ]},
   { id: 'links', title: 'الروابط', render: r => [
     listEditor(data.links, [['label', 'اسم الرابط'], ['url', 'الرابط']], { label: '', url: '' }, 'رابط', r)
@@ -135,18 +130,6 @@ async function saveData() {
     body: JSON.stringify(data)
   });
   if (!r.ok) throw new Error((await r.json()).error || 'فشل الحفظ');
-}
-
-async function syncNow() {
-  try {
-    await saveData();
-    const r = await fetch('/api/admin/sync', { method: 'POST' });
-    const j = await r.json();
-    if (!r.ok) throw new Error(j.error || 'فشلت المزامنة');
-    toast(`تمت المزامنة: ${j.count} عضو`);
-  } catch (e) {
-    toast(e.message, true);
-  }
 }
 
 $('save').addEventListener('click', async () => {
