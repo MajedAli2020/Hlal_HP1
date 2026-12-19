@@ -11,7 +11,7 @@ let timer = null;
 
 const commands = [
   new SlashCommandBuilder().setName('مهام').setDescription('عرض مهام الهلال الأحمر'),
-  new SlashCommandBuilder().setName('مدراء').setDescription('عرض مدراء وأعضاء الهلال الأحمر حسب الرتب'),
+  new SlashCommandBuilder().setName('أعضاء').setDescription('عرض أعضاء الهلال الأحمر حسب الخانات والرتب'),
   new SlashCommandBuilder().setName('مفهوم').setDescription('التعريف بالهلال الأحمر'),
   new SlashCommandBuilder().setName('الموقع').setDescription('رابط موقع الهلال الأحمر')
 ].map(c => c.toJSON());
@@ -109,14 +109,14 @@ function startBot() {
     if (i.commandName === 'مهام') {
       embed.setTitle('مهام ' + c.site.name)
         .setDescription(c.tasks.map(t => `${t.icon} **${t.title}**\n${t.desc}`).join('\n\n') || 'لا توجد مهام.');
-    } else if (i.commandName === 'مدراء') {
-      const lines = c.managers.map(m => `**${m.rank}**: ${m.discordId ? `<@${m.discordId}>` : m.name}`);
+    } else if (i.commandName === 'أعضاء') {
+      const lines = c.managers.map(m => `**${(m.group || '').trim() || 'الإدارة العليا'} - ${m.rank}**: ${m.discordId ? `<@${m.discordId}>` : m.name}`);
       const roster = db.getRoster();
       for (const r of c.ranks || []) {
         const list = roster.filter(m => m.rank === r.name);
         if (list.length) lines.push(`\n**${r.name}**: ${list.map(m => `<@${m.id}>`).join(' ')}`);
       }
-      embed.setTitle('مدراء ' + c.site.name).setDescription(lines.join('\n').slice(0, 4000) || 'لا يوجد مدراء.');
+      embed.setTitle((c.site.membersTitle || 'أعضاء الهلال')).setDescription(lines.join('\n').slice(0, 4000) || 'لا يوجد أعضاء.');
     } else if (i.commandName === 'مفهوم') {
       embed.setTitle(c.concept.title).setDescription(c.concept.text);
     } else if (i.commandName === 'الموقع') {

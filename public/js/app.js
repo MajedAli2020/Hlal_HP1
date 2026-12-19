@@ -46,15 +46,23 @@ function personCard(name, rank, avatarUrl) {
 }
 
 let activeGroup = 'all';
+const DEFAULT_GROUP = 'الإدارة العليا';
 function drawManagers(content) {
+  // الخانات تتكوّن من حقل "الخانة" لكل عضو (بالترتيب اللي في لوحة التحكم)
   const groups = [];
-  if (content.managers.length) {
-    groups.push({ name: 'الإدارة العليا', cards: content.managers.map(m => personCard(m.name, m.rank, m.avatar)) });
-  }
+  (content.managers || []).forEach(m => {
+    const name = (m.group || '').trim() || DEFAULT_GROUP;
+    let g = groups.find(x => x.name === name);
+    if (!g) groups.push(g = { name, top: true, cards: [] });
+    g.cards.push(personCard(m.name, m.rank, m.avatar));
+  });
   const roster = content.roster || [];
   (content.ranks || []).forEach(rank => {
     const list = roster.filter(m => m.rank === rank);
-    if (list.length) groups.push({ name: rank, cards: list.map(m => personCard(m.name, rank, m.avatar)) });
+    if (!list.length) return;
+    const same = groups.find(g => g.name === rank);
+    const cards = list.map(m => personCard(m.name, rank, m.avatar));
+    if (same) same.cards.push(...cards); else groups.push({ name: rank, cards });
   });
   if (!groups.some(g => g.name === activeGroup)) activeGroup = 'all';
 
@@ -67,10 +75,10 @@ function drawManagers(content) {
 
   const shown = activeGroup === 'all' ? groups : groups.filter(g => g.name === activeGroup);
   $('peopleBox').replaceChildren(...(shown.length ? shown.map(g =>
-    el('div', { class: 'group' + (g.name === 'الإدارة العليا' ? ' top' : '') },
+    el('div', { class: 'group' + (g.top ? ' top' : '') },
       el('h3', { class: 'rank' }, document.createTextNode(g.name), el('small', { text: String(g.cards.length) })),
       el('div', { class: 'people' }, ...g.cards))
-  ) : [el('p', { class: 'empty', text: 'ما فيه مدراء حالياً.' })]));
+  ) : [el('p', { class: 'empty', text: 'ما فيه أعضاء حالياً.' })]));
 }
 
 async function getJson(url) {
@@ -110,6 +118,9 @@ async function load() {
       el('h3', { text: t.title }),
       el('p', { text: t.desc }))));
 
+  const mt = (content.site.membersTitle || '').trim() || 'أعضاء الهلال';
+  $('navMembers').textContent = mt;
+  $('membersHeading').textContent = mt;
   drawManagers(content);
 
   const cta = content.cta || {};

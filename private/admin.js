@@ -52,6 +52,7 @@ function listEditor(arr, fields, blank, itemLabel, rerender) {
   return wrap;
 }
 
+const DEFAULT_GROUP = 'الإدارة العليا';
 const ID_RE = /^\d{17,20}$/;
 
 async function lookupDiscord(id) {
@@ -66,6 +67,25 @@ function managerEditor(rerender) {
   const arr = data.managers;
   const wrap = el('div', { class: 'mgr-list' });
   let dragFrom = null;
+
+  // تسمية الخانات: تغيير الاسم ينطبق على كل أعضاء الخانة
+  const groups = [...new Set(arr.map(m => (m.group || '').trim() || DEFAULT_GROUP))];
+  const dl = el('datalist', { id: 'grpList' }, ...groups.map(g => el('option', { value: g })));
+  if (groups.length) {
+    wrap.append(dl, el('div', { class: 'item' },
+      el('b', { text: 'أسماء الخانات', style: 'color:var(--gold-hi)' }),
+      el('p', { class: 'hint', text: 'غيّر اسم الخانة هنا وينطبق على كل أعضائها (اضغط Enter أو اطلع من الخانة).' }),
+      ...groups.map(g => {
+        const inp = el('input', { type: 'text' });
+        inp.value = g;
+        inp.addEventListener('change', () => {
+          const nv = inp.value.trim() || DEFAULT_GROUP;
+          arr.forEach(m => { if (((m.group || '').trim() || DEFAULT_GROUP) === g) m.group = nv; });
+          rerender();
+        });
+        return el('label', { class: 'f' }, el('span', { text: 'خانة' }), inp);
+      })));
+  }
   const moveTo = (from, to) => {
     to = Math.max(0, Math.min(arr.length - 1, to));
     if (from === to) return;
@@ -107,18 +127,25 @@ function managerEditor(rerender) {
     const handle = el('span', { class: 'handle', title: 'اسحب لتغيير الترتيب', text: '⠿' });
     const card = el('div', { class: 'item mgr' },
       el('div', { class: 'item-head' },
-        el('div', { class: 'ttl' }, handle, el('b', { text: `مدير ${i + 1}` })),
+        el('div', { class: 'ttl' }, handle, el('b', { text: `عضو ${i + 1}` })),
         el('div', { class: 'tools' },
           el('button', { type: 'button', 'aria-label': 'للأعلى', text: '↑', onclick: () => moveTo(i, i - 1) }),
           el('button', { type: 'button', 'aria-label': 'للأسفل', text: '↓', onclick: () => moveTo(i, i + 1) }),
           el('button', { type: 'button', class: 'del', text: 'حذف', onclick: () => {
-            if (confirm('حذف هذا المدير؟')) { arr.splice(i, 1); rerender(); }
+            if (confirm('حذف هذا العضو؟')) { arr.splice(i, 1); rerender(); }
           } }))),
       el('div', { class: 'mgr-body' },
         pv,
         el('div', { class: 'mgr-fields' },
           el('label', { class: 'f id' }, el('span', { text: 'أيدي الديسكورد (يجيب الاسم والصورة تلقائياً)' }), idInput, status),
           field(m, 'name', 'الاسم'),
+          (() => {
+            const gi = el('input', { type: 'text', list: 'grpList', placeholder: DEFAULT_GROUP });
+            gi.value = m.group || '';
+            gi.addEventListener('input', () => { m.group = gi.value; });
+            gi.addEventListener('change', rerender);
+            return el('label', { class: 'f' }, el('span', { text: 'الخانة (القسم اللي يظهر تحته)' }), gi);
+          })(),
           field(m, 'rank', 'المنصب / الرتبة'),
           field(m, 'avatar', 'رابط الصورة'),
           el('label', { class: 'f pos' }, el('span', { text: 'الترتيب' }), posInput))));
@@ -134,8 +161,8 @@ function managerEditor(rerender) {
 
   wrap.append(el('button', {
     type: 'button', class: 'add',
-    onclick: () => { arr.push({ name: '', rank: '', discordId: '', avatar: '' }); rerender(); window.scrollTo(0, document.body.scrollHeight); },
-    text: '+ إضافة مدير جديد'
+    onclick: () => { arr.push({ name: '', rank: '', group: arr.length ? (arr[arr.length - 1].group || '') : '', discordId: '', avatar: '' }); rerender(); window.scrollTo(0, document.body.scrollHeight); },
+    text: '+ إضافة عضو جديد'
   }));
   return wrap;
 }
@@ -145,6 +172,7 @@ const tabs = [
     field(data.site, 'name', 'اسم الموقع'),
     field(data.site, 'tagline', 'الشعار النصي'),
     field(data.site, 'serverName', 'اسم السيرفر'),
+    field(data.site, 'membersTitle', 'اسم صفحة الأعضاء (الافتراضي: أعضاء الهلال)'),
     field(data.site, 'discordInvite', 'رابط دعوة الديسكورد')
   ]},
   { id: 'hero', title: 'الصفحة الرئيسية', render: () => [
@@ -169,12 +197,12 @@ const tabs = [
     listEditor(data.tasks, [['icon', 'الأيقونة (إيموجي)'], ['title', 'عنوان المهمة'], ['desc', 'الوصف', true]],
       { icon: '⭐', title: '', desc: '' }, 'مهمة', r)
   ]},
-  { id: 'managers', title: 'المدراء', render: r => [
-    el('p', { class: 'hint', text: 'ضع أيدي الديسكورد وبيجيب الاسم والصورة تلقائياً (تقدر تعدلهم يدوياً بعد). غيّر الترتيب بالسحب من المقبض ⠿ أو بالأسهم أو برقم الترتيب. لا تنسى تضغط حفظ التغييرات.' }),
+  { id: 'managers', title: 'أعضاء الهلال', render: r => [
+    el('p', { class: 'hint', text: 'كل عضو له «خانة» باسم تحدده أنت (مثل: الإدارة العليا، المشرفين...). الأعضاء اللي نفس اسم الخانة يتجمعون تحت عنوان واحد. ضع الأيدي وبيجيب الاسم والصورة تلقائياً. غيّر الترتيب بالسحب من المقبض ⠿ أو بالأسهم أو برقم الترتيب. لا تنسى حفظ التغييرات.' }),
     managerEditor(r)
   ]},
   { id: 'ranks', title: 'رتب الديسكورد', render: r => [
-    el('p', { class: 'hint', text: 'كل رتبة مربوطة برول في الديسكورد: أي عضو ينعطى الرول يظهر تلقائياً في قسم المدراء. الترتيب من الأعلى للأدنى، ولو العضو معه أكثر من رتبة تظهر الأعلى فقط.' }),
+    el('p', { class: 'hint', text: 'كل رتبة مربوطة برول في الديسكورد: أي عضو ينعطى الرول يظهر تلقائياً في صفحة أعضاء الهلال. الترتيب من الأعلى للأدنى، ولو العضو معه أكثر من رتبة تظهر الأعلى فقط.' }),
     listEditor(data.ranks, [['name', 'اسم الرتبة'], ['roleId', 'أيدي الرول في الديسكورد']], { name: '', roleId: '' }, 'رتبة', r),
     el('button', { type: 'button', class: 'add', onclick: syncNow, text: 'حفظ ومزامنة الآن' }),
     el('p', { class: 'hint', text: 'المزامنة تتم تلقائياً كل ما تغيّرت رولات الأعضاء، والزر للتحديث الفوري.' })
