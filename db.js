@@ -25,6 +25,10 @@ function write(file, obj) {
 }
 const readJson = (file, def) => { try { return JSON.parse(fs.readFileSync(file, 'utf8')); } catch { return def; } };
 
+const DEFAULT_RANKS = ['طبيب استشاري', 'طبيب نائب', 'طبيب', 'صيدلي استشاري', 'صيدلي أول', 'صيدلي',
+  'أخصائي استشاري', 'أخصائي أول', 'أخصائي', 'فني', 'مساعد صحي']; // من الأعلى (1) للأدنى (11)
+const DEFAULT_TOP_GROUPS = ['مدير الهلال الأحمر', 'نائب مدير الهلال الأحمر'];
+
 // يكمّل أي قسم ناقص في الملف بقيم افتراضية عشان ما يفشل الحفظ
 function normalize(c) {
   c = c && typeof c === 'object' ? c : {};
@@ -34,6 +38,13 @@ function normalize(c) {
   c.cta = { title: '', text: '', btnText: '', btnLink: '', ...(c.cta || {}) };
   for (const k of ['stats', 'tasks', 'managers', 'links', 'admins', 'ranks']) {
     if (!Array.isArray(c[k])) c[k] = [];
+  }
+  // الخانات العليا (فوق الرتب) بالترتيب اللي تظهر فيه
+  c.topGroups = Array.isArray(c.topGroups) ? c.topGroups.map(g => String(g).trim()).filter(Boolean) : [...DEFAULT_TOP_GROUPS];
+  // أول مرة: لو الرتب فاضية نعبّيها بالـ 11 رتبة الافتراضية
+  if (!c.ranksInit) {
+    if (!c.ranks.length) c.ranks = DEFAULT_RANKS.map(name => ({ name, roleId: '' }));
+    c.ranksInit = true;
   }
   c.logChannelId = typeof c.logChannelId === 'string' ? c.logChannelId.trim() : '';
   return c;

@@ -243,3 +243,5 @@ body::after {
 .footer { background: linear-gradient(180deg, rgba(18, 14, 8, .9), #070504); }
 ::selection { background: var(--gold); color: #1a1206; }
 html { scrollbar-color: var(--gold-lo) #0a0806; }
+
+.group .none { color: var(--muted); font-size: .95rem; padding: 6px 2px; }

@@ -8,7 +8,7 @@ const { startBot, syncRoster, resolveUser, sendLog } = require('./bot');
 
 const SECTION_NAMES = {
   site: 'معلومات عامة', hero: 'الصفحة الرئيسية', cta: 'بطاقة الانضمام', stats: 'الإحصائيات',
-  concept: 'المفهوم', tasks: 'المهام', managers: 'أعضاء الهلال', ranks: 'رتب الديسكورد',
+  concept: 'المفهوم', tasks: 'المهام', managers: 'أعضاء الهلال', topGroups: 'ترتيب الخانات', ranks: 'رتب الديسكورد',
   links: 'الروابط', admins: 'الصلاحيات', logChannelId: 'روم اللوق'
 };
 // يسجّل الحدث في DATA ويرسله لروم اللوق

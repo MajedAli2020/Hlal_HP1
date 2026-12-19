@@ -48,21 +48,23 @@ function personCard(name, rank, avatarUrl) {
 let activeGroup = 'all';
 const DEFAULT_GROUP = 'الإدارة العليا';
 function drawManagers(content) {
-  // الخانات تتكوّن من حقل "الخانة" لكل عضو (بالترتيب اللي في لوحة التحكم)
   const groups = [];
-  (content.managers || []).forEach(m => {
-    const name = (m.group || '').trim() || DEFAULT_GROUP;
+  const getGroup = (name, top) => {
     let g = groups.find(x => x.name === name);
-    if (!g) groups.push(g = { name, top: true, cards: [] });
-    g.cards.push(personCard(m.name, m.rank, m.avatar));
+    if (!g) groups.push(g = { name, top, cards: [] });
+    return g;
+  };
+  // 1) الخانات العليا بالترتيب المحدد (تظهر حتى لو فاضية)
+  (content.topGroups || []).forEach(n => getGroup(n, true));
+  // 2) أعضاء الإدارة حسب خانتهم
+  (content.managers || []).forEach(m => {
+    getGroup((m.group || '').trim() || DEFAULT_GROUP, true).cards.push(personCard(m.name, m.rank, m.avatar));
   });
+  // 3) كل الرتب من 1 (الأعلى) إلى الأخيرة، تظهر حتى لو فاضية
   const roster = content.roster || [];
   (content.ranks || []).forEach(rank => {
-    const list = roster.filter(m => m.rank === rank);
-    if (!list.length) return;
-    const same = groups.find(g => g.name === rank);
-    const cards = list.map(m => personCard(m.name, rank, m.avatar));
-    if (same) same.cards.push(...cards); else groups.push({ name: rank, cards });
+    const g = getGroup(rank, false);
+    roster.filter(m => m.rank === rank).forEach(m => g.cards.push(personCard(m.name, rank, m.avatar)));
   });
   if (!groups.some(g => g.name === activeGroup)) activeGroup = 'all';
 
@@ -77,7 +79,7 @@ function drawManagers(content) {
   $('peopleBox').replaceChildren(...(shown.length ? shown.map(g =>
     el('div', { class: 'group' + (g.top ? ' top' : '') },
       el('h3', { class: 'rank' }, document.createTextNode(g.name), el('small', { text: String(g.cards.length) })),
-      el('div', { class: 'people' }, ...g.cards))
+      g.cards.length ? el('div', { class: 'people' }, ...g.cards) : el('p', { class: 'none', text: 'ما فيه أعضاء في هذه الخانة حالياً.' }))
   ) : [el('p', { class: 'empty', text: 'ما فيه أعضاء حالياً.' })]));
 }
 

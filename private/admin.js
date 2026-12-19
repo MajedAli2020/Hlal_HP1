@@ -68,36 +68,48 @@ function managerEditor(rerender) {
   const wrap = el('div', { class: 'mgr-list' });
   let dragFrom = null;
 
-  // تسمية الخانات: تغيير الاسم ينطبق على كل أعضاء الخانة
-  const groups = [...new Set(arr.map(m => (m.group || '').trim() || DEFAULT_GROUP))];
-  const dl = el('datalist', { id: 'grpList' }, ...groups.map(g => el('option', { value: g })));
-  const addGroup = el('button', {
-    type: 'button', class: 'add', text: '+ إضافة خانة جديدة',
-    onclick: () => {
-      const name = (prompt('اسم الخانة الجديدة (مثال: المشرفين):') || '').trim();
-      if (!name) return;
-      arr.push({ name: '', rank: '', group: name, discordId: '', avatar: '' });
+  // الخانات العليا: ترتيبها هنا هو ترتيب ظهورها في الموقع (فوق رتب الديسكورد من 1 إلى 11)
+  const gOf = m => (m.group || '').trim() || DEFAULT_GROUP;
+  if (!Array.isArray(data.topGroups)) data.topGroups = [];
+  arr.forEach(m => { const g = gOf(m); if (!data.topGroups.includes(g)) data.topGroups.push(g); });
+  const tg = data.topGroups;
+  const dl = el('datalist', { id: 'grpList' }, ...tg.map(g => el('option', { value: g })));
+  const gmove = (i, d) => { const j = i + d; if (j < 0 || j >= tg.length) return; [tg[i], tg[j]] = [tg[j], tg[i]]; rerender(); };
+  const groupRows = tg.map((g, i) => {
+    const inp = el('input', { type: 'text' });
+    inp.value = g;
+    inp.addEventListener('change', () => {
+      const nv = inp.value.trim();
+      if (!nv || (nv !== g && tg.includes(nv))) { toast('اسم الخانة فاضي أو مكرر', true); rerender(); return; }
+      arr.forEach(m => { if (gOf(m) === g) m.group = nv; });
+      tg[i] = nv;
       rerender();
-      window.scrollTo(0, document.body.scrollHeight);
-    }
+    });
+    const count = arr.filter(m => gOf(m) === g).length;
+    return el('div', { class: 'grow' },
+      el('span', { class: 'n', text: String(i + 1) }), inp, el('small', { text: `${count} عضو` }),
+      el('div', { class: 'tools' },
+        el('button', { type: 'button', 'aria-label': 'للأعلى', text: '↑', onclick: () => gmove(i, -1) }),
+        el('button', { type: 'button', 'aria-label': 'للأسفل', text: '↓', onclick: () => gmove(i, 1) }),
+        el('button', { type: 'button', class: 'del', text: 'حذف', onclick: () => {
+          if (count) { toast('انقل أعضاء الخانة لخانة ثانية أو احذفهم أول', true); return; }
+          tg.splice(i, 1); rerender();
+        } })));
   });
-  {
-    wrap.append(dl, el('div', { class: 'item' },
-      el('b', { text: 'أسماء الخانات', style: 'color:var(--gold-hi)' }),
-      el('p', { class: 'hint', text: 'غيّر اسم الخانة هنا وينطبق على كل أعضائها (اضغط Enter أو اطلع من الخانة).' }),
-      ...groups.map(g => {
-        const inp = el('input', { type: 'text' });
-        inp.value = g;
-        inp.addEventListener('change', () => {
-          const nv = inp.value.trim() || DEFAULT_GROUP;
-          arr.forEach(m => { if (((m.group || '').trim() || DEFAULT_GROUP) === g) m.group = nv; });
-          rerender();
-        });
-        return el('label', { class: 'f' }, el('span', { text: 'خانة' }), inp);
-      }),
-      el('p', { class: 'hint', text: 'الخانة الجديدة تنضاف مع عضو فاضي تعبّيه بالأيدي. الخانة تختفي لو حذفت كل أعضائها.' }),
-      addGroup));
-  }
+  wrap.append(dl, el('div', { class: 'item' },
+    el('b', { text: 'الخانات (بالترتيب من فوق لتحت)', style: 'color:var(--gold-hi)' }),
+    el('p', { class: 'hint', text: 'تظهر في الموقع بنفس هذا الترتيب، وتحتها رتب الديسكورد من 1 (الأعلى) إلى 11 (الأدنى). غيّر الاسم واضغط Enter وينطبق على أعضاء الخانة.' }),
+    ...groupRows,
+    el('button', {
+      type: 'button', class: 'add', text: '+ إضافة خانة جديدة',
+      onclick: () => {
+        const name = (prompt('اسم الخانة الجديدة:') || '').trim();
+        if (!name) return;
+        if (tg.includes(name)) { toast('الخانة موجودة', true); return; }
+        tg.push(name); rerender();
+      }
+    })));
+
   const moveTo = (from, to) => {
     to = Math.max(0, Math.min(arr.length - 1, to));
     if (from === to) return;
@@ -210,7 +222,7 @@ const tabs = [
       { icon: '⭐', title: '', desc: '' }, 'مهمة', r)
   ]},
   { id: 'managers', title: 'أعضاء الهلال', render: r => [
-    el('p', { class: 'hint', text: 'كل عضو له «خانة» باسم تحدده أنت (مثل: الإدارة العليا، المشرفين...). الأعضاء اللي نفس اسم الخانة يتجمعون تحت عنوان واحد. ضع الأيدي وبيجيب الاسم والصورة تلقائياً. غيّر الترتيب بالسحب من المقبض ⠿ أو بالأسهم أو برقم الترتيب. لا تنسى حفظ التغييرات.' }),
+    el('p', { class: 'hint', text: 'كل عضو له «خانة» (مثل: مدير الهلال الأحمر، نائب المدير). أنشئ الخانات من الصندوق الأول، ثم اختر خانة كل عضو. ضع الأيدي وبيجيب الاسم والصورة تلقائياً. غيّر الترتيب بالسحب من المقبض ⠿ أو بالأسهم أو برقم الترتيب. لا تنسى حفظ التغييرات.' }),
     managerEditor(r)
   ]},
   { id: 'ranks', title: 'رتب الديسكورد', render: r => [
