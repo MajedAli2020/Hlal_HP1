@@ -11,6 +11,18 @@
   <link rel="stylesheet" href="/css/style.css">
 </head>
 <body>
+<!-- INTRO-PATCH -->
+<div id="intro" aria-hidden="true">
+  <div class="in-bg"></div>
+  <div class="in-door l"></div><div class="in-door r"></div>
+  <div class="in-center">
+    <div class="in-logo"><img src="/assets/logo.png" alt=""><span class="in-ring"></span><span class="in-cres"></span></div>
+    <h1 class="in-name" id="inName">الهلال الأحمر</h1>
+    <p class="in-tag" id="inTag">نسعف .. ننقذ .. نحيا</p>
+    <div class="in-bar"><i></i></div>
+  </div>
+</div>
+
   <header class="nav" id="nav">
     <a class="brand" href="#home">
       <img src="/assets/logo.png" alt="HP1" width="44" height="44">
@@ -92,5 +104,30 @@
   </footer>
 
   <script src="/js/app.js"></script>
+<script>
+(function () {
+  var el = document.getElementById('intro');
+  if (!el) return;
+  var seen = false;
+  try { seen = !window.INTRO_DEMO && sessionStorage.getItem('introSeen') === '1'; } catch (e) {}
+  if (seen) { el.remove(); return; }
+  document.documentElement.classList.add('intro-lock');
+  try { sessionStorage.setItem('introSeen', '1'); } catch (e) {}
+  // الاسم والشعار النصي من لوحة التحكم
+  fetch('/api/content').then(function (r) { return r.json(); }).then(function (c) {
+    if (c.site && c.site.name) document.getElementById('inName').textContent = c.site.name;
+    if (c.site && c.site.tagline) document.getElementById('inTag').textContent = c.site.tagline;
+  }).catch(function () {});
+  var done = false;
+  function finish() {
+    if (done) return; done = true;
+    el.classList.add('out');
+    setTimeout(function () { el.remove(); document.documentElement.classList.remove('intro-lock'); }, 1200);
+  }
+  el.addEventListener('click', finish);          // اضغط لتخطي المقدمة
+  setTimeout(finish, 3200);
+})();
+
+</script>
 </body>
 </html>
