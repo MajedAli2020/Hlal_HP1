@@ -1,0 +1,8 @@
+node_modules
+.env
+data/content.json.tmp
+DATA/users.json
+DATA/logs.json
+DATA/roster.json
+DATA/backups
+DATA/*.tmp

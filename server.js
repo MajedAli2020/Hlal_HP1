@@ -4,7 +4,18 @@ const path = require('path');
 const express = require('express');
 const session = require('express-session');
 const db = require('./db');
-const { startBot, syncRoster, resolveUser } = require('./bot');
+const { startBot, syncRoster, resolveUser, sendLog } = require('./bot');
+
+const SECTION_NAMES = {
+  site: 'معلومات عامة', hero: 'الصفحة الرئيسية', cta: 'بطاقة الانضمام', stats: 'الإحصائيات',
+  concept: 'المفهوم', tasks: 'المهام', managers: 'أعضاء الهلال', ranks: 'رتب الديسكورد',
+  links: 'الروابط', admins: 'الصلاحيات', logChannelId: 'روم اللوق'
+};
+// يسجّل الحدث في DATA ويرسله لروم اللوق
+function logEvent(type, user, title, description, fields) {
+  db.addLog({ type, userId: user && user.id, userName: user && user.name, text: description || title });
+  sendLog({ title, description, fields, color: type === 'admin_login' ? 0xc8102e : 0xe6b45a });
+}
 
 const {
   PORT = 3000,
@@ -88,6 +99,12 @@ app.get('/auth/callback', async (req, res) => {
         ? `https://cdn.discordapp.com/avatars/${me.id}/${me.avatar}.png?size=128`
         : null
     };
+    const rec = db.recordLogin(req.session.user);
+    const admin = isAdmin(me.id);
+    logEvent(admin ? 'admin_login' : 'login', req.session.user,
+      admin ? '🔐 دخول أدمن' : '👤 تسجيل دخول',
+      `<@${me.id}> (${req.session.user.name})`,
+      [{ name: 'الأيدي', value: me.id }, { name: 'عدد مرات الدخول', value: String(rec.count) }]);
     res.redirect('/');
   } catch (e) {
     console.error('[auth]', e);
@@ -106,7 +123,7 @@ app.get('/api/me', (req, res) => {
 // المحتوى العام (بدون قائمة الأدمنز)
 app.get('/api/content', async (req, res) => {
   try {
-    const { admins, ranks = [], ...publicContent } = db.get();
+    const { admins, logChannelId, ranks = [], ...publicContent } = db.get();
     // المدير اللي له أيدي: أي حقل (اسم/صورة) فاضي يتعبّى تلقائياً من الديسكورد
     const withTimeout = (p, ms) => Promise.race([p, new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), ms))]);
     const managers = await Promise.all((publicContent.managers || []).map(async m => {
@@ -134,13 +151,36 @@ app.get('/api/admin/content', requireAdmin, (req, res) => res.json(db.get()));
 app.put('/api/admin/content', requireAdmin, (req, res) => {
   const b = req.body;
   if (!b || typeof b !== 'object' || Array.isArray(b)) return res.status(400).json({ error: 'بيانات غير صالحة' });
+  const before = db.get();
+  const after = db.normalize(JSON.parse(JSON.stringify(b)));
+  const changed = Object.keys(SECTION_NAMES).filter(k => JSON.stringify(before[k]) !== JSON.stringify(after[k]));
   db.set(b);
+  if (changed.length) {
+    const u = req.session.user;
+    logEvent('save', u, '📝 تعديل في لوحة التحكم', `<@${u.id}> (${u.name})`,
+      [{ name: 'الأقسام اللي تغيّرت', value: changed.map(k => SECTION_NAMES[k]).join('، '), inline: false }]);
+  }
   res.json({ ok: true });
+});
+
+// بيانات الداتا للوحة التحكم
+app.get('/api/admin/users', requireAdmin, (req, res) => res.json(db.getUsers()));
+app.get('/api/admin/logs', requireAdmin, (req, res) => res.json(db.getLogs(100)));
+app.post('/api/admin/log-test', requireAdmin, async (req, res) => {
+  try {
+    await sendLog({ title: '✅ رسالة تجربة', description: `اللوق شغّال - أرسلها ${req.session.user.name}` }, true);
+    res.json({ ok: true });
+  } catch (e) { res.status(400).json({ error: e.message }); }
 });
 
 // مزامنة أعضاء الرتب من الديسكورد الآن
 app.post('/api/admin/sync', requireAdmin, async (req, res) => {
-  try { res.json({ count: await syncRoster() }); }
+  try {
+    const count = await syncRoster();
+    const u = req.session.user;
+    logEvent('sync', u, '🔄 مزامنة الرتب', `<@${u.id}> (${u.name})`, [{ name: 'عدد الأعضاء', value: String(count) }]);
+    res.json({ count });
+  }
   catch (e) { res.status(500).json({ error: e.message }); }
 });
 

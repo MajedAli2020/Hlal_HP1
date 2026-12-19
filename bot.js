@@ -45,6 +45,25 @@ async function syncRoster() {
   return roster.length;
 }
 
+// إرسال لوق لروم الديسكورد (الروم يتحدد من لوحة التحكم بالأيدي)
+// strict=true: يرمي الخطأ (للرسالة التجريبية)، وإلا يطبعه فقط
+async function sendLog({ title, description, fields = [], color = GOLD }, strict = false) {
+  try {
+    const channelId = (db.get().logChannelId || '').trim();
+    if (!channelId) { if (strict) throw new Error('ما حطيت أيدي روم اللوق'); return; }
+    if (!client || !client.isReady()) throw new Error('البوت غير متصل، تأكد من BOT_TOKEN');
+    const ch = await client.channels.fetch(channelId).catch(() => null);
+    if (!ch || !ch.isTextBased()) throw new Error('ما لقيت الروم، تأكد من الأيدي ومن إن البوت داخل السيرفر ويشوف الروم');
+    const embed = new EmbedBuilder().setColor(color).setTitle(title).setTimestamp();
+    if (description) embed.setDescription(description);
+    if (fields.length) embed.addFields(fields.map(f => ({ name: f.name, value: String(f.value || '-').slice(0, 1000), inline: f.inline !== false })));
+    await ch.send({ embeds: [embed] });
+  } catch (e) {
+    console.error('[log]', e.message);
+    if (strict) throw e;
+  }
+}
+
 // جلب اسم وصورة أي عضو بالأيدي (يفضّل بيانات السيرفر، وإلا حساب الديسكورد العام)
 const userCache = new Map();
 async function resolveUser(id) {
@@ -128,4 +147,4 @@ function startBot() {
   client.login(BOT_TOKEN).catch(e => console.error('[bot]', e.message));
 }
 
-module.exports = { startBot, syncRoster, resolveUser };
+module.exports = { startBot, syncRoster, resolveUser, sendLog };
