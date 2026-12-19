@@ -38,14 +38,18 @@ const app = express();
 app.disable('x-powered-by');
 if (isHttps) app.set('trust proxy', 1); // خلف Nginx / Cloudflare / منصة استضافة
 
+// للتشخيص فقط: ضع CSP_OFF=1 في متغيرات البيئة لإيقاف سياسة CSP لو كانت تمنع كود إضافي في الصفحة
+const cspOff = process.env.CSP_OFF === '1';
+
 app.use(helmet({
-  contentSecurityPolicy: {
+  contentSecurityPolicy: cspOff ? false : {
     directives: {
       defaultSrc: ["'self'"],
       scriptSrc: ["'self'"],
       styleSrc: ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],
       fontSrc: ["'self'", 'https://fonts.gstatic.com', 'data:'],
       imgSrc: ["'self'", 'data:', 'https:'],
+      mediaSrc: ["'self'", 'data:', 'https:'],
       connectSrc: ["'self'"],
       objectSrc: ["'none'"],
       frameAncestors: ["'none'"],

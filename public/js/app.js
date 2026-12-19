@@ -140,3 +140,11 @@ async function load() {
 load().catch(() => {
   document.body.prepend(el('p', { class: 'lead', text: 'تعذر تحميل المحتوى.' }));
 });
+
+/* logout-post */
+document.addEventListener('click', e => {
+  const a = e.target.closest && e.target.closest('a[href="/auth/logout"]');
+  if (!a) return;
+  e.preventDefault();
+  fetch('/auth/logout', { method: 'POST' }).catch(() => {}).finally(() => location.reload());
+});
