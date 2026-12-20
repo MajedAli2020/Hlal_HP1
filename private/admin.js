@@ -384,6 +384,7 @@ const tabs = [
 ];
 const real = tabs.filter(t => t.id);
 let current = 'overview';
+let shownTab = '';
 
 function go(id) { current = id; show(); window.scrollTo(0, 0); }
 
@@ -393,6 +394,12 @@ function show() {
   $('crumb').textContent = tab.sub;
   document.title = tab.title + ' - لوحة التحكم';
   $('view').replaceChildren(...tab.render(show).filter(Boolean));
+  if (shownTab !== current) {
+    shownTab = current;
+    const v = $('view');
+    [...v.children].forEach((n, i) => n.style.setProperty('--i', Math.min(i, 12)));
+    v.classList.remove('enter'); void v.offsetWidth; v.classList.add('enter');
+  }
   $('tabs').replaceChildren(...tabs.map(t => t.group
     ? el('div', { class: 'grp', text: t.group })
     : el('button', { type: 'button', class: t.id === current ? 'on' : '', 'aria-current': t.id === current ? 'page' : 'false', onclick: () => go(t.id) },

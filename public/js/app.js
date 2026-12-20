@@ -46,6 +46,25 @@ function personCard(name, rank, avatarUrl) {
   return el('article', { class: 'person' }, avatar, el('div', { class: 'info' }, el('h3', { text: name }), el('p', { text: rank })));
 }
 
+function stagger() {
+  ['.stat', '.task', '.person', '.chips button'].forEach(sel =>
+    document.querySelectorAll(sel).forEach((n, i) => n.style.setProperty('--i', Math.min(i, 14))));
+}
+function countUp() {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  document.querySelectorAll('.stat b').forEach(b => {
+    const m = /^(\D*)(\d+)(\D*)$/.exec(b.textContent.trim());
+    if (!m) return;
+    const [, pre, num, post] = m, end = +num, t0 = performance.now(), dur = 1400;
+    const step = now => {
+      const k = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - k, 3);
+      b.textContent = pre + Math.round(end * e) + post;
+      if (k < 1) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  });
+}
+
 let activeGroup = 'all';
 function drawManagers(content) {
   // الأقسام: أولاً اللي تضيفها يدوياً (حسب المنصب)، وبعدها رتب الديسكورد. نفس الشخص ما يتكرر.
@@ -81,6 +100,7 @@ function drawManagers(content) {
       el('h3', { class: 'rank' }, document.createTextNode(g.name), el('small', { text: String(g.cards.length) })),
       el('div', { class: 'people' }, ...g.cards))
   ) : [el('p', { class: 'empty', text: 'ما فيه أعضاء حالياً.' })]));
+  stagger();
 }
 
 async function load() {
@@ -138,6 +158,14 @@ async function load() {
   $('footName').textContent = `${content.site.name} - ${content.site.serverName}`;
   $('links').replaceChildren(...content.links.map(l =>
     el('a', { class: 'chip', href: safeUrl(l.url), target: '_blank', rel: 'noopener', text: l.label })));
+
+  // الشريط المتحرك (عناوين المهام) + عدّاد الأرقام + ترتيب ظهور العناصر
+  const words = content.tasks.map(t => t.title).filter(Boolean);
+  const tick = $('tickerTrack');
+  tick.parentElement.hidden = !words.length;
+  tick.replaceChildren(...Array.from({ length: 4 }, () => el('div', { style: 'display:flex' }, ...words.map(w => el('span', { text: w })))));
+  stagger();
+  countUp();
 
   // حساب المستخدم
   const acc = $('account');
