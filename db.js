@@ -2,11 +2,16 @@
 const fs = require('fs');
 const path = require('path');
 
-const FILE = path.join(__dirname, 'data', 'content.json');
-const ROSTER = path.join(__dirname, 'data', 'roster.json'); // أعضاء الرتب (يكتبه البوت)
+// DATA_DIR: مجلد التخزين الدائم (مثلاً قرص Render). لو ما انحط نستخدم مجلد data داخل المشروع
+const SEED_DIR = path.join(__dirname, 'data');
+const DIR = process.env.DATA_DIR || SEED_DIR;
+fs.mkdirSync(DIR, { recursive: true });
+const FILE = path.join(DIR, 'content.json');
+if (!fs.existsSync(FILE)) fs.copyFileSync(path.join(SEED_DIR, 'content.json'), FILE); // أول تشغيل: ننسخ المحتوى الافتراضي
+const ROSTER = path.join(DIR, 'roster.json'); // أعضاء الرتب (يكتبه البوت)
 
-const PROFILES = path.join(__dirname, 'data', 'profiles.json'); // اسم وصورة الأعضاء من الديسكورد (يكتبه البوت)
-const UPLOADS = path.join(__dirname, 'data', 'uploads');
+const PROFILES = path.join(DIR, 'profiles.json'); // اسم وصورة الأعضاء من الديسكورد (يكتبه البوت)
+const UPLOADS = path.join(DIR, 'uploads');
 fs.mkdirSync(UPLOADS, { recursive: true });
 
 function write(file, obj) {

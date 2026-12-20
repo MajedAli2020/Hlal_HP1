@@ -1,0 +1,32 @@
+services:
+  - type: web
+    name: hlal-hp1
+    runtime: node
+    plan: starter            # القرص الدائم يحتاج خطة مدفوعة
+    buildCommand: npm install
+    startCommand: npm start
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DATA_DIR
+        value: /var/data
+      - key: SITE_URL
+        sync: false          # رابط موقعك الجديد (الدومين الخاص)
+      - key: DISCORD_REDIRECT_URI
+        sync: false          # الدومين الجديد + /auth/callback
+      - key: SESSION_SECRET
+        generateValue: true
+      - key: DISCORD_CLIENT_ID
+        sync: false
+      - key: DISCORD_CLIENT_SECRET
+        sync: false
+      - key: BOT_TOKEN
+        sync: false
+      - key: GUILD_ID
+        sync: false
+      - key: OWNER_IDS
+        sync: false
+    disk:
+      name: data
+      mountPath: /var/data
+      sizeGB: 1
