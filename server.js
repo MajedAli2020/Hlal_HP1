@@ -113,7 +113,8 @@ app.get('/auth/logout', (req, res) => req.session.destroy(() => res.redirect('/'
 // ---------- API ----------
 app.get('/api/me', (req, res) => {
   const u = req.session.user || null;
-  res.json({ user: u, isAdmin: !!u && isAdmin(u.id) });
+  const admin = !!u && isAdmin(u.id);
+  res.json({ user: u, isAdmin: admin, owners: admin ? owners : undefined });
 });
 
 // المحتوى العام (بدون قائمة الأدمنز)

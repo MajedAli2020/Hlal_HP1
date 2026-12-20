@@ -57,3 +57,14 @@ label.f { display: flex; flex-direction: column; gap: 6px; font-weight: 500; col
 .lbody { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
 .lbody b { color: var(--gold-hi); }
 .lbody input[type=text] { font: inherit; color: var(--text); background: #0f0b07; border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; }
+
+.bar-actions { display: flex; align-items: center; gap: 10px; }
+.home-btn { color: var(--gold-hi); border: 1px solid var(--gold); padding: 9px 18px; border-radius: 10px; text-decoration: none; font-weight: 700; white-space: nowrap; }
+.home-btn:hover { background: rgba(230,180,90,.12); }
+.back { border: 1px solid var(--line); text-align: center; }
+.addrow { display: flex; gap: 10px; }
+.addrow input { flex: 1; min-width: 0; font: inherit; color: var(--text); background: #0f0b07; border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; }
+.addrow .add { align-self: auto; padding: 8px 22px; }
+.sub { color: var(--gold-hi); font-size: 1.05rem; margin-top: 8px; }
+.badge { background: rgba(230,180,90,.16); color: var(--gold-hi); border-radius: 999px; padding: 2px 12px; font-size: .85rem; font-weight: 700; }
+@media (max-width: 760px) { .bar { flex-wrap: wrap; gap: 10px; } }

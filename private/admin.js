@@ -125,6 +125,45 @@ function membersTab(rerender) {
   return [wrap];
 }
 
+// ---------- من يقدر يدخل لوحة التحكم ----------
+let owners = [];
+function personRow(id, badge, onDelete) {
+  const box = el('div', { class: 'prev' }, el('span', { class: 'hint', text: id }));
+  lookupMember(id).then(p => box.replaceChildren(
+    el('img', { class: 'pimg', src: p.avatar, alt: '' }),
+    el('div', {}, el('b', { text: p.name }), el('div', { class: 'hint', text: id }))
+  )).catch(() => {});
+  box.style.justifyContent = 'space-between';
+  const side = el('div', { class: 'tools' });
+  if (badge) side.append(el('span', { class: 'badge', text: badge }));
+  if (onDelete) side.append(el('button', { type: 'button', class: 'del', onclick: onDelete, text: 'إزالة' }));
+  box.append(side);
+  return box;
+}
+
+function adminsTab(rerender) {
+  const input = el('input', { type: 'text', inputmode: 'numeric', placeholder: 'أيدي الديسكورد، مثال: 123456789012345678' });
+  const add = () => {
+    const id = input.value.trim();
+    if (!/^\d{15,25}$/.test(id)) return toast('الأيدي غير صحيح (أرقام فقط)', true);
+    if (owners.includes(id) || data.admins.includes(id)) return toast('هذا الشخص موجود مسبقاً', true);
+    data.admins.push(id);
+    rerender();
+    toast('تمت الإضافة، اضغط حفظ التغييرات');
+  };
+  input.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); add(); } });
+  return [
+    el('p', { class: 'hint', text: 'أي شخص تضيف أيديه هنا يقدر يسجل دخول بالديسكورد ويفتح لوحة التحكم ويعدّل كل شيء. أضف فقط من تثق فيه.' }),
+    el('div', { class: 'addrow' }, input, el('button', { type: 'button', class: 'add', onclick: add, text: 'إضافة' })),
+    el('h3', { class: 'sub', text: 'المالكون (من ملف .env)' }),
+    ...(owners.length ? owners.map(id => personRow(id, 'مالك')) : [el('p', { class: 'hint', text: 'لا يوجد' })]),
+    el('h3', { class: 'sub', text: 'الأدمنز المضافون' }),
+    ...(data.admins.length
+      ? data.admins.map((id, i) => personRow(id, '', () => { data.admins.splice(i, 1); rerender(); }))
+      : [el('p', { class: 'hint', text: 'ما أضفت أحد بعد.' })])
+  ];
+}
+
 // ---------- الشعارات ----------
 const LOGO_SLOTS = [
   ['main', 'الشعار الرئيسي', 'يُستخدم في كل مكان إذا ما حددت شعار خاص للمكان'],
@@ -213,17 +252,7 @@ const tabs = [
   { id: 'links', title: 'الروابط', render: r => [
     listEditor(data.links, [['label', 'اسم الرابط'], ['url', 'الرابط']], { label: '', url: '' }, 'رابط', r)
   ]},
-  { id: 'admins', title: 'الصلاحيات', render: () => {
-    const ta = el('textarea');
-    ta.value = data.admins.join('\n');
-    ta.addEventListener('input', () => {
-      data.admins = ta.value.split('\n').map(s => s.trim()).filter(Boolean);
-    });
-    return [
-      el('label', { class: 'f' }, el('span', { text: 'أيدي الديسكورد للأدمنز (كل أيدي في سطر)' }), ta),
-      el('p', { class: 'hint', text: 'المالكين المضافين في ملف .env يدخلون دائماً حتى لو ما كانوا هنا.' })
-    ];
-  }}
+  { id: 'admins', title: 'الصلاحيات', render: r => adminsTab(r) }
 ];
 
 let current = tabs[0].id;
@@ -281,7 +310,6 @@ $('save').addEventListener('click', async () => {
   }
 });
 
-fetch('/api/admin/content')
-  .then(r => r.json())
-  .then(d => { data = d; show(); })
+Promise.all([fetch('/api/admin/content').then(r => r.json()), fetch('/api/me').then(r => r.json())])
+  .then(([d, me]) => { data = d; owners = me.owners || []; show(); })
   .catch(() => toast('تعذر تحميل البيانات', true));
