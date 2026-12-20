@@ -4,26 +4,42 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>لوحة التحكم</title>
+  <meta name="theme-color" content="#0c0a07">
   <link rel="icon" href="/assets/logo.png">
-  <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/fonts.css">
   <link rel="stylesheet" href="/admin/admin.css">
 </head>
 <body>
-  <aside class="side">
-    <div class="side-brand"><img src="/assets/logo.png" alt="" width="40" height="40"><b>لوحة التحكم</b></div>
-    <nav id="tabs"></nav>
-    <a class="back" href="/">← الرجوع للرئيسية</a>
-  </aside>
-  <main class="panel">
-    <header class="bar">
-      <h1 id="title"></h1>
-      <div class="bar-actions">
-        <a class="home-btn" href="/">← الرجوع للرئيسية</a>
-        <button class="save" id="save">حفظ التغييرات</button>
-      </div>
-    </header>
-    <div id="view"></div>
-  </main>
+  <div class="shell" id="shell">
+    <aside class="side">
+      <a class="side-brand" href="/admin">
+        <img src="/assets/logo.png" alt="" width="40" height="40">
+        <span><b>لوحة التحكم</b><small>الهلال الأحمر</small></span>
+      </a>
+      <nav id="tabs" aria-label="أقسام لوحة التحكم"></nav>
+      <a class="side-site" href="/" target="_blank" rel="noopener">فتح الموقع</a>
+    </aside>
+
+    <main class="panel">
+      <header class="bar">
+        <div class="bar-title">
+          <h1 id="title"></h1>
+          <p id="crumb"></p>
+        </div>
+        <div class="bar-actions">
+          <span class="state" id="state" role="status"><i></i><span>محفوظ</span></span>
+          <button type="button" class="ghost" id="previewBtn" aria-pressed="false">معاينة</button>
+          <button type="button" class="save" id="save">حفظ التغييرات</button>
+        </div>
+      </header>
+      <div id="view"></div>
+    </main>
+
+    <aside class="preview" id="preview" aria-label="معاينة الموقع">
+      <div class="pv-head"><b>معاينة مباشرة</b><button type="button" class="ghost sm" id="pvReload">تحديث</button></div>
+      <iframe id="pvFrame" title="معاينة الموقع" src="about:blank"></iframe>
+    </aside>
+  </div>
   <div class="toast" id="toast" role="status"></div>
   <script src="/admin/admin.js"></script>
 </body>

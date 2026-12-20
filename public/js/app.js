@@ -116,10 +116,11 @@ async function load() {
     .filter(Boolean).map(p => el('p', { text: p })));
 
   $('taskGrid').replaceChildren(...content.tasks.map(t =>
-    el('article', { class: 'card' },
-      el('div', { class: 'ico', text: t.icon }),
-      el('h3', { text: t.title }),
-      el('p', { text: t.desc }))));
+    el('article', { class: 'task' },
+      el('div', { class: 'ico', 'aria-hidden': 'true', text: t.icon }),
+      el('div', {},
+        el('h3', { text: t.title }),
+        el('p', { text: t.desc })))));
 
   drawManagers(content);
 
@@ -131,6 +132,7 @@ async function load() {
 
   $('emblemName').textContent = content.site.name;
   $('emblemTag').textContent = content.site.tagline;
+  const t = $('stats'); t.hidden = !content.stats.length;
   $('copy').textContent = `© ${new Date().getFullYear()} ${content.site.name} - ${content.site.serverName}`;
 
   $('footName').textContent = `${content.site.name} - ${content.site.serverName}`;
@@ -148,7 +150,7 @@ async function load() {
     parts.push(who, el('a', { class: 'chip', href: '/auth/logout', text: 'خروج' }));
     acc.replaceChildren(...parts);
   } else {
-    acc.replaceChildren(el('a', { class: 'chip solid', href: '/auth/login', text: 'تسجيل الدخول بالديسكورد' }));
+    acc.replaceChildren(el('a', { class: 'chip solid', href: '/auth/login', text: 'دخول بالديسكورد' }));
   }
 }
 
