@@ -4,8 +4,8 @@
   --line: rgba(217, 164, 65, .22); --line-soft: rgba(217, 164, 65, .12);
   --gold: #d9a441; --gold-hi: #f0c46a; --ivory: #f3ecdd; --text: #e4dac6; --muted: #a59b88;
   --red: #c8102e; --red-soft: #ff8a9b; --ok: #7bd88f; --warn: #f0c46a;
-  --display: 'Reem Kufi', 'IBM Plex Sans Arabic', system-ui, sans-serif;
-  --body: 'IBM Plex Sans Arabic', system-ui, sans-serif;
+  --display: 'Tajawal', system-ui, sans-serif;
+  --body: 'Tajawal', system-ui, sans-serif;
   --najdi: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='36' height='18' viewBox='0 0 36 18'%3E%3Cpath d='M0 18 18 0 36 18Z' fill='%23d9a441'/%3E%3Cpath d='M10 18 18 10 26 18Z' fill='%230c0a07'/%3E%3C/svg%3E");
 }
 * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -37,7 +37,7 @@ a { color: inherit; text-decoration: none; }
 /* ---------- الشريط العلوي ---------- */
 .panel { min-width: 0; padding: 0 clamp(16px, 3vw, 40px) 80px; }
 .bar { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 16px 0; margin-bottom: 28px; background: rgba(12, 10, 7, .92); backdrop-filter: blur(10px); border-bottom: 1px solid var(--line-soft); }
-.bar h1 { font-family: var(--display); font-weight: 700; font-size: 1.7rem; line-height: 1.3; color: var(--ivory); }
+.bar h1 { font-family: var(--display); font-weight: 800; font-size: 1.7rem; line-height: 1.3; color: var(--ivory); }
 .bar-title p { color: var(--muted); font-size: .92rem; }
 .bar-actions { display: flex; align-items: center; gap: 10px; }
 .state { display: inline-flex; align-items: center; gap: 8px; padding: 4px 14px; border-radius: 999px; border: 1px solid var(--line-soft); color: var(--muted); font-size: .88rem; white-space: nowrap; }

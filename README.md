@@ -6,7 +6,7 @@
 - `public/` واجهة الموقع (HTML / CSS / JS / الشعار)
 - `private/` لوحة التحكم، ما تنفتح إلا للأدمن بعد تسجيل الدخول
 - `data/content.json` كل نصوص الموقع (تتعدل من لوحة التحكم)
-- `public/fonts/` الخطوط محلية (Reem Kufi للعناوين و IBM Plex Sans Arabic للنصوص) فما يحتاج اتصال بـ Google Fonts
+- الموقع يستخدم خط Tajawal من Google Fonts
 - `_original/` الشعار الأصلي بحجم 1080 (الموقع يستخدم نسخة 720 أخف في `public/assets/logo.png`)
 - `server.js` السيرفر وتسجيل الدخول و API
 - `bot.js` بوت الديسكورد
