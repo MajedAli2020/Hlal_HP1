@@ -13,7 +13,7 @@ function el(tag, props = {}, ...kids) {
 }
 
 // روابط آمنة فقط (http / https / #)
-const safeUrl = u => (/^(https?:\/\/|#|\/(?!\/))/.test(u || '') ? u : '#');
+const safeUrl = u => (/^(https?:\/\/|#|\/(?![\/\\]))/.test(u || '') ? u : '#');
 
 // ---------- التنقل بين الصفحات ----------
 const PAGES = ['home', 'concept', 'tasks', 'managers'];
@@ -111,11 +111,11 @@ async function load() {
 
   $('emblemName').textContent = content.site.name;
   $('emblemTag').textContent = content.site.tagline;
-  $('copy').textContent = `© ${new Date().getFullYear()} ${[...new Set([content.site.name, content.site.serverName].filter(Boolean))].join(' - ')}`;
+  $('copy').textContent = `© ${new Date().getFullYear()} ${content.site.name} - ${content.site.serverName}`;
 
-  $('footName').textContent = `${[...new Set([content.site.name, content.site.serverName].filter(Boolean))].join(' - ')}`;
+  $('footName').textContent = `${content.site.name} - ${content.site.serverName}`;
   $('links').replaceChildren(...content.links.map(l =>
-    el('a', { class: 'chip', href: safeUrl(l.url), target: '_blank', rel: 'noopener noreferrer', text: l.label })));
+    el('a', { class: 'chip', href: safeUrl(l.url), target: '_blank', rel: 'noopener', text: l.label })));
 
   // حساب المستخدم
   const acc = $('account');
@@ -125,12 +125,7 @@ async function load() {
     const who = el('span', { class: 'me' });
     if (me.user.avatar) who.append(el('img', { src: me.user.avatar, alt: '' }));
     who.append(el('span', { text: me.user.name }));
-    const out = el('button', { class: 'chip', type: 'button', text: 'خروج' });
-    out.addEventListener('click', async () => {
-      await fetch('/auth/logout', { method: 'POST' }).catch(() => {});
-      location.reload();
-    });
-    parts.push(who, out);
+    parts.push(who, el('a', { class: 'chip', href: '/auth/logout', text: 'خروج' }));
     acc.replaceChildren(...parts);
   } else {
     acc.replaceChildren(el('a', { class: 'chip solid', href: '/auth/login', text: 'تسجيل الدخول بالديسكورد' }));
@@ -139,12 +134,4 @@ async function load() {
 
 load().catch(() => {
   document.body.prepend(el('p', { class: 'lead', text: 'تعذر تحميل المحتوى.' }));
-});
-
-/* logout-post */
-document.addEventListener('click', e => {
-  const a = e.target.closest && e.target.closest('a[href="/auth/logout"]');
-  if (!a) return;
-  e.preventDefault();
-  fetch('/auth/logout', { method: 'POST' }).catch(() => {}).finally(() => location.reload());
 });

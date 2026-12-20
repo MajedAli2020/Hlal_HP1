@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>HP1</title>
+  <title>الهلال الأحمر</title>
   <link rel="icon" href="/assets/logo.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -11,29 +11,17 @@
   <link rel="stylesheet" href="/css/style.css">
 </head>
 <body>
-<!-- INTRO-PATCH -->
-<div id="intro" aria-hidden="true">
-  <div class="in-bg"></div>
-  <div class="in-door l"></div><div class="in-door r"></div>
-  <div class="in-center">
-    <div class="in-logo"><img src="/assets/logo.png" alt=""><span class="in-ring"></span><span class="in-cres"></span></div>
-    <h1 class="in-name" id="inName">HP1</h1>
-    <p class="in-tag" id="inTag">نسعف .. ننقذ .. نحيا</p>
-    <div class="in-bar"><i></i></div>
-  </div>
-</div>
-
   <header class="nav" id="nav">
     <a class="brand" href="#home">
       <img src="/assets/logo.png" alt="HP1" width="44" height="44">
-      <span id="siteName">HP1</span>
+      <span id="siteName">الهلال الأحمر</span>
     </a>
     <div class="account" id="account"></div>
     <nav class="menu" id="menu" aria-label="التنقل">
       <a href="#home" data-page="home">الرئيسية</a>
       <a href="#concept" data-page="concept">المفهوم</a>
       <a href="#tasks" data-page="tasks">المهام</a>
-      <a href="#managers" data-page="managers" id="navMembers">أعضاء الهلال</a>
+      <a href="#managers" data-page="managers">المدراء</a>
       <a href="#contact">تواصل معنا</a>
     </nav>
   </header>
@@ -47,7 +35,7 @@
           <p class="lead" id="heroSub"></p>
           <div class="actions">
             <a class="btn" id="heroBtn" href="#"></a>
-            <a class="btn ghost" href="#tasks">مهام HP1</a>
+            <a class="btn ghost" href="#tasks">مهام الهلال الأحمر</a>
           </div>
         </div>
         <div class="hero-logo">
@@ -81,14 +69,14 @@
 
     <div class="page" data-page="tasks">
       <section class="block">
-        <h2>مهام HP1</h2>
+        <h2>مهام الهلال الأحمر</h2>
         <div class="grid" id="taskGrid"></div>
       </section>
     </div>
 
     <div class="page" data-page="managers">
       <section class="block">
-        <h2 id="membersHeading">أعضاء الهلال</h2>
+        <h2>مدراء الهلال الأحمر</h2>
         <div class="chips" id="rankChips" role="group" aria-label="الرتب"></div>
         <div id="peopleBox"></div>
       </section>
@@ -104,30 +92,5 @@
   </footer>
 
   <script src="/js/app.js"></script>
-<script>
-(function () {
-  var el = document.getElementById('intro');
-  if (!el) return;
-  var seen = false;
-  try { seen = !window.INTRO_DEMO && sessionStorage.getItem('introSeen') === '1'; } catch (e) {}
-  if (seen) { el.remove(); return; }
-  document.documentElement.classList.add('intro-lock');
-  try { sessionStorage.setItem('introSeen', '1'); } catch (e) {}
-  // الاسم والشعار النصي من لوحة التحكم
-  fetch('/api/content').then(function (r) { return r.json(); }).then(function (c) {
-    if (c.site && c.site.name) document.getElementById('inName').textContent = c.site.name;
-    if (c.site && c.site.tagline) document.getElementById('inTag').textContent = c.site.tagline;
-  }).catch(function () {});
-  var done = false;
-  function finish() {
-    if (done) return; done = true;
-    el.classList.add('out');
-    setTimeout(function () { el.remove(); document.documentElement.classList.remove('intro-lock'); }, 1200);
-  }
-  el.addEventListener('click', finish);          // اضغط لتخطي المقدمة
-  setTimeout(finish, 3200);
-})();
-
-</script>
 </body>
 </html>

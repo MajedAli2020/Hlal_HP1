@@ -1,7 +1,7 @@
 // بوت الديسكورد - يقرأ نفس المحتوى اللي تعدله من لوحة التحكم
-// ويحدّث قائمة المدراء تلقائياً حسب الرولات (رتب HP1)
+// ويحدّث قائمة المدراء تلقائياً حسب الرولات (رتب الهلال الأحمر)
 const {
-  Client, GatewayIntentBits, EmbedBuilder, REST, Routes, SlashCommandBuilder
+  Client, Events, GatewayIntentBits, EmbedBuilder, REST, Routes, SlashCommandBuilder
 } = require('discord.js');
 const db = require('./db');
 
@@ -10,21 +10,14 @@ let client = null;
 let timer = null;
 
 const commands = [
-  new SlashCommandBuilder().setName('مهام').setDescription('عرض مهام HP1'),
-  new SlashCommandBuilder().setName('مدراء').setDescription('عرض مدراء وأعضاء HP1 حسب الرتب'),
-  new SlashCommandBuilder().setName('مفهوم').setDescription('التعريف بـ HP1'),
-  new SlashCommandBuilder().setName('الموقع').setDescription('رابط موقع HP1')
+  new SlashCommandBuilder().setName('مهام').setDescription('عرض مهام الهلال الأحمر'),
+  new SlashCommandBuilder().setName('مدراء').setDescription('عرض مدراء وأعضاء الهلال الأحمر حسب الرتب'),
+  new SlashCommandBuilder().setName('مفهوم').setDescription('التعريف بالهلال الأحمر'),
+  new SlashCommandBuilder().setName('الموقع').setDescription('رابط موقع الهلال الأحمر')
 ].map(c => c.toJSON());
 
 // يقرأ أعضاء السيرفر ويحفظ كل عضو تحت أعلى رتبة معه
-let syncing = null;
-function syncRoster() {
-  // لو فيه مزامنة شغالة الآن، نرجّع نفس النتيجة بدل ما نشغّل اثنتين مع بعض
-  if (!syncing) syncing = doSync().finally(() => { syncing = null; });
-  return syncing;
-}
-
-async function doSync() {
+async function syncRoster() {
   const { GUILD_ID } = process.env;
   if (!client || !client.isReady()) throw new Error('البوت غير متصل');
   if (!GUILD_ID) throw new Error('GUILD_ID غير موجود في ملف .env');
@@ -68,20 +61,16 @@ function startBot() {
   // GuildMembers = Server Members Intent (فعّله من Developer Portal > Bot)
   client = new Client({ intents: [GatewayIntentBits.Guilds, GatewayIntentBits.GuildMembers] });
 
-  client.once('ready', async () => {
-    try {
-      const rest = new REST({ version: '10' }).setToken(BOT_TOKEN);
-      const route = GUILD_ID
-        ? Routes.applicationGuildCommands(DISCORD_CLIENT_ID, GUILD_ID)
-        : Routes.applicationCommands(DISCORD_CLIENT_ID);
-      await rest.put(route, { body: commands });
-    } catch (e) {
-      // لا نوقف الموقع لو فشل تسجيل الأوامر (مثلاً CLIENT_ID غلط)
-      console.error('[bot] فشل تسجيل الأوامر:', e.message);
-    }
+  client.once(Events.ClientReady || 'ready', async () => {
+    const rest = new REST({ version: '10' }).setToken(BOT_TOKEN);
+    const route = GUILD_ID
+      ? Routes.applicationGuildCommands(DISCORD_CLIENT_ID, GUILD_ID)
+      : Routes.applicationCommands(DISCORD_CLIENT_ID);
+    try { await rest.put(route, { body: commands }); }
+    catch (e) { console.error('[bot] فشل تسجيل الأوامر:', e.message); }
     console.log(`[bot] جاهز: ${client.user.tag}`);
     syncRoster().catch(e => console.error('[roster]', e.message));
-    setInterval(() => syncRoster().catch(() => {}), 10 * 60 * 1000);
+    setInterval(() => syncRoster().catch(e => console.error('[roster]', e.message)), 10 * 60 * 1000);
   });
 
   // أي تغيير في رولات الأعضاء يحدّث الموقع تلقائياً
