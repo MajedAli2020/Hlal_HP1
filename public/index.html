@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>الهلال الأحمر</title>
-  <link rel="icon" href="/assets/logo.png">
+  <link rel="icon" id="favicon" href="/assets/logo.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800;900&display=swap" rel="stylesheet">
@@ -13,7 +13,7 @@
 <body>
   <header class="nav" id="nav">
     <a class="brand" href="#home">
-      <img src="/assets/logo.png" alt="HP1" width="44" height="44">
+      <img id="navLogo" src="/assets/logo.png" alt="" width="44" height="44">
       <span id="siteName">الهلال الأحمر</span>
     </a>
     <div class="account" id="account"></div>
@@ -21,7 +21,7 @@
       <a href="#home" data-page="home">الرئيسية</a>
       <a href="#concept" data-page="concept">المفهوم</a>
       <a href="#tasks" data-page="tasks">المهام</a>
-      <a href="#managers" data-page="managers">المدراء</a>
+      <a href="#managers" data-page="managers" id="navMembers">أعضاء الهلال الأحمر</a>
       <a href="#contact">تواصل معنا</a>
     </nav>
   </header>
@@ -40,7 +40,7 @@
         </div>
         <div class="hero-logo">
           <span class="crescent" aria-hidden="true"></span>
-          <img src="/assets/logo.png" alt="شعار HP1">
+          <img id="heroLogo" src="/assets/logo.png" alt="الشعار">
         </div>
       </section>
       <section class="stats" id="stats"></section>
@@ -59,7 +59,7 @@
         <div class="split">
           <div class="prose" id="conceptText"></div>
           <aside class="emblem">
-            <img src="/assets/logo.png" alt="">
+            <img id="emblemLogo" src="/assets/logo.png" alt="">
             <b id="emblemName"></b>
             <span id="emblemTag"></span>
           </aside>
@@ -76,7 +76,7 @@
 
     <div class="page" data-page="managers">
       <section class="block">
-        <h2>مدراء الهلال الأحمر</h2>
+        <h2 id="membersTitle">أعضاء الهلال الأحمر</h2>
         <div class="chips" id="rankChips" role="group" aria-label="الرتب"></div>
         <div id="peopleBox"></div>
       </section>
@@ -85,7 +85,7 @@
 
   <div class="merlons" aria-hidden="true"></div>
   <footer class="footer" id="contact">
-    <img src="/assets/logo.png" alt="" width="72" height="72">
+    <img id="footLogo" src="/assets/logo.png" alt="" width="72" height="72">
     <p class="foot-name" id="footName"></p>
     <div class="links" id="links"></div>
     <p class="copy" id="copy"></p>

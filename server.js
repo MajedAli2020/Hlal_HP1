@@ -1,10 +1,11 @@
 require('dotenv').config();
 const crypto = require('crypto');
+const fs = require('fs');
 const path = require('path');
 const express = require('express');
 const session = require('express-session');
 const db = require('./db');
-const { startBot, syncRoster } = require('./bot');
+const { startBot, syncRoster, lookupUser } = require('./bot');
 
 const {
   PORT = 3000,
@@ -117,8 +118,15 @@ app.get('/api/me', (req, res) => {
 
 // المحتوى العام (بدون قائمة الأدمنز)
 app.get('/api/content', (req, res) => {
-  const { admins, ranks = [], ...publicContent } = db.get();
-  res.json({ ...publicContent, ranks: ranks.map(r => r.name), roster: db.getRoster() });
+  const { admins, ranks = [], managers = [], ...publicContent } = db.get();
+  const profiles = db.getProfiles();
+  // لو الشخص له أيدي: الاسم والصورة من الديسكورد تلقائياً، والمكتوب يدوياً احتياط
+  const members = managers.map(m => {
+    const id = String(m.discordId || '').trim();
+    const p = profiles[id];
+    return { id, name: (p && p.name) || m.name || '', rank: m.rank || '', avatar: (p && p.avatar) || m.avatar || '' };
+  });
+  res.json({ ...publicContent, managers: members, ranks: ranks.map(r => r.name), roster: db.getRoster() });
 });
 
 app.get('/api/admin/content', requireAdmin, (req, res) => res.json(db.get()));
@@ -133,8 +141,42 @@ app.put('/api/admin/content', requireAdmin, (req, res) => {
   if (!ok) return res.status(400).json({ error: 'بيانات غير مكتملة' });
   b.admins = b.admins.map(x => String(x).trim()).filter(x => /^\d{15,25}$/.test(x));
   b.ranks = b.ranks.map(r => ({ name: String(r.name || '').trim(), roleId: String(r.roleId || '').trim() }));
+  b.managers = b.managers.map(m => ({
+    name: String(m.name || '').trim(), rank: String(m.rank || '').trim(),
+    discordId: String(m.discordId || '').trim(), avatar: String(m.avatar || '').trim()
+  }));
   db.set(b);
+  syncRoster().catch(() => {}); // يحدّث بيانات الأعضاء بعد الحفظ (لو البوت شغال)
   res.json({ ok: true });
+});
+
+// اسم وصورة حساب ديسكورد (للمعاينة في لوحة التحكم)
+app.get('/api/admin/lookup/:id', requireAdmin, async (req, res) => {
+  const id = req.params.id;
+  if (!/^\d{15,25}$/.test(id)) return res.status(400).json({ error: 'الأيدي غير صحيح' });
+  try {
+    const p = await lookupUser(id);
+    if (p) return res.json(p);
+  } catch { /* البوت غير متصل - نجرب المحفوظ */ }
+  const saved = db.getProfiles()[id];
+  if (saved) return res.json(saved);
+  res.status(404).json({ error: 'ما لقيت الحساب (تأكد من الأيدي وأن البوت شغال)' });
+});
+
+// رفع الشعارات (صور فقط)
+const IMG_TYPES = [
+  ['png', b => b.length > 8 && b.readUInt32BE(0) === 0x89504e47],
+  ['jpg', b => b.length > 3 && b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff],
+  ['gif', b => b.length > 6 && b.toString('latin1', 0, 4) === 'GIF8'],
+  ['webp', b => b.length > 12 && b.toString('latin1', 0, 4) === 'RIFF' && b.toString('latin1', 8, 12) === 'WEBP']
+];
+app.post('/api/admin/upload', requireAdmin, express.raw({ type: () => true, limit: '4mb' }), (req, res) => {
+  const buf = req.body;
+  const type = Buffer.isBuffer(buf) && IMG_TYPES.find(([, test]) => test(buf));
+  if (!type) return res.status(400).json({ error: 'الملف لازم يكون صورة PNG أو JPG أو WEBP أو GIF (حد أقصى 4MB)' });
+  const name = crypto.randomBytes(8).toString('hex') + '.' + type[0];
+  fs.writeFileSync(path.join(db.UPLOADS, name), buf);
+  res.json({ url: '/uploads/' + name });
 });
 
 // مزامنة أعضاء الرتب من الديسكورد الآن
@@ -147,6 +189,7 @@ app.post('/api/admin/sync', requireAdmin, async (req, res) => {
 // لوحة التحكم في مجلد private ولا تنفتح إلا للأدمن
 app.use('/admin', requireAdmin,
   express.static(path.join(__dirname, 'private'), { index: 'admin.html' }));
+app.use('/uploads', express.static(db.UPLOADS, { maxAge: '7d', setHeaders: r => r.setHeader('X-Content-Type-Options', 'nosniff') }));
 app.use(express.static(path.join(__dirname, 'public')));
 
 app.listen(PORT, () => console.log(`[site] http://localhost:${PORT}`));

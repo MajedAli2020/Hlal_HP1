@@ -45,3 +45,15 @@ label.f { display: flex; flex-direction: column; gap: 6px; font-weight: 500; col
   .side { width: 100%; height: auto; position: static; }
   #tabs { flex-direction: row; flex-wrap: wrap; }
 }
+
+.prev { display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 8px 12px; background: #0f0b07; border: 1px dashed var(--line); border-radius: 10px; }
+.pimg { width: 44px; height: 44px; border-radius: 50%; border: 2px solid var(--gold); object-fit: cover; }
+.ok { color: #7bd88f; font-size: .85rem; }
+.err { color: #ff8a9b; }
+.more summary { cursor: pointer; color: var(--muted); padding: 4px 0; }
+.more[open] { display: flex; flex-direction: column; gap: 12px; }
+.item.logo { flex-direction: row; align-items: center; gap: 16px; }
+.limg { width: 84px; height: 84px; object-fit: contain; border-radius: 12px; background: #0f0b07; border: 1px solid var(--line); flex: none; }
+.lbody { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+.lbody b { color: var(--gold-hi); }
+.lbody input[type=text] { font: inherit; color: var(--text); background: #0f0b07; border: 1px solid var(--line); border-radius: 8px; padding: 8px 12px; }

@@ -32,12 +32,13 @@ function route() {
 window.addEventListener('hashchange', route);
 route();
 
-// ---------- المدراء حسب الرتب ----------
+// ---------- أعضاء الهلال الأحمر حسب الأقسام ----------
 const USER_ICON = '<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7z"/></svg>';
 function personCard(name, rank, avatarUrl) {
   let avatar;
   if (avatarUrl) {
-    avatar = el('img', { class: 'avatar', src: safeUrl(avatarUrl), alt: name });
+    avatar = el('img', { class: 'avatar', src: safeUrl(avatarUrl), alt: name, loading: 'lazy' });
+    avatar.addEventListener('error', () => { const ph = el('div', { class: 'avatar ph', 'aria-hidden': 'true' }); ph.innerHTML = USER_ICON; avatar.replaceWith(ph); });
   } else {
     avatar = el('div', { class: 'avatar ph', 'aria-hidden': 'true' });
     avatar.innerHTML = USER_ICON;
@@ -47,15 +48,24 @@ function personCard(name, rank, avatarUrl) {
 
 let activeGroup = 'all';
 function drawManagers(content) {
-  const groups = [];
-  if (content.managers.length) {
-    groups.push({ name: 'الإدارة العليا', cards: content.managers.map(m => personCard(m.name, m.rank, m.avatar)) });
-  }
+  // الأقسام: أولاً اللي تضيفها يدوياً (حسب المنصب)، وبعدها رتب الديسكورد. نفس الشخص ما يتكرر.
+  const map = new Map();
+  const seen = new Set();
+  const group = (name, top) => {
+    if (!map.has(name)) map.set(name, { name, top, cards: [] });
+    return map.get(name);
+  };
+  (content.managers || []).forEach(m => {
+    if (!m.name && !m.id) return;
+    if (m.id) seen.add(m.id);
+    group(m.rank || 'الأعضاء', true).cards.push(personCard(m.name || '—', m.rank || 'عضو', m.avatar));
+  });
   const roster = content.roster || [];
   (content.ranks || []).forEach(rank => {
-    const list = roster.filter(m => m.rank === rank);
-    if (list.length) groups.push({ name: rank, cards: list.map(m => personCard(m.name, rank, m.avatar)) });
+    const list = roster.filter(m => m.rank === rank && !seen.has(m.id));
+    if (list.length) group(rank, false).cards.push(...list.map(m => personCard(m.name, rank, m.avatar)));
   });
+  const groups = [...map.values()];
   if (!groups.some(g => g.name === activeGroup)) activeGroup = 'all';
 
   const chip = (key, label) => {
@@ -63,14 +73,14 @@ function drawManagers(content) {
     b.addEventListener('click', () => { activeGroup = key; drawManagers(content); });
     return b;
   };
-  $('rankChips').replaceChildren(chip('all', 'الكل'), ...groups.map(g => chip(g.name, g.name)));
+  $('rankChips').replaceChildren(...(groups.length > 1 ? [chip('all', 'الكل'), ...groups.map(g => chip(g.name, g.name))] : []));
 
   const shown = activeGroup === 'all' ? groups : groups.filter(g => g.name === activeGroup);
   $('peopleBox').replaceChildren(...(shown.length ? shown.map(g =>
-    el('div', { class: 'group' + (g.name === 'الإدارة العليا' ? ' top' : '') },
+    el('div', { class: 'group' + (g.top ? ' top' : '') },
       el('h3', { class: 'rank' }, document.createTextNode(g.name), el('small', { text: String(g.cards.length) })),
       el('div', { class: 'people' }, ...g.cards))
-  ) : [el('p', { class: 'empty', text: 'ما فيه مدراء حالياً.' })]));
+  ) : [el('p', { class: 'empty', text: 'ما فيه أعضاء حالياً.' })]));
 }
 
 async function load() {
@@ -80,6 +90,16 @@ async function load() {
   ]);
 
   document.title = content.site.name;
+  const L = content.site.logos || {};
+  const logo = k => safeUrl(L[k] || L.main || '/assets/logo.png');
+  $('navLogo').src = logo('nav');
+  $('heroLogo').src = logo('hero');
+  $('emblemLogo').src = logo('emblem');
+  $('footLogo').src = logo('footer');
+  $('favicon').href = logo('favicon');
+  const mt = content.site.membersTitle || 'أعضاء ' + content.site.name;
+  $('membersTitle').textContent = mt;
+  $('navMembers').textContent = content.site.membersTitle || 'أعضاء ' + content.site.name;
   $('siteName').textContent = content.site.name;
   $('tagline').textContent = content.site.tagline;
   $('heroTitle').textContent = content.hero.title;
